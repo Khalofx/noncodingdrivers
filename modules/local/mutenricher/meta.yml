@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
 name: "mutenricher"
-description: Element-level somatic mutation-burden test (MutEnricher, noncoding mode), run as a QC caller whose native table is published unmodified
+description: Element-level somatic mutation-burden test (MutEnricher, noncoding mode), run as a QC caller whose native tables are published unmodified
 keywords:
   - cancer
   - driver
@@ -63,8 +63,17 @@ output:
           description: Cohort meta map
       - "${prefix}.mutenricher.tsv":
           type: file
-          description: MutEnricher's native region table (<prefix>_region_WAP_hotspot_Fisher_enrichments.txt), unmodified
+          description: MutEnricher's native region (burden) test table (<prefix>_region_WAP_enrichments.txt), unmodified
           pattern: "*.mutenricher.tsv"
+          ontologies: []
+  hotspot_combined:
+    - - meta:
+          type: map
+          description: Cohort meta map
+      - "${prefix}.mutenricher.hotspot_combined.tsv":
+          type: file
+          description: Exploratory. MutEnricher's native table of the region test Fisher-combined with its hotspot test (<prefix>_region_WAP_hotspot_Fisher_enrichments.txt), unmodified; the hotspot test is not calibrated
+          pattern: "*.mutenricher.hotspot_combined.tsv"
           ontologies: []
   versions_mutenricher:
     - - ${task.process}:

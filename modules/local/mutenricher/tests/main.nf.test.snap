@@ -14,9 +14,29 @@
                 ],
                 "1": [
                     [
+                        {
+                            "id": "SYNTH-TERT",
+                            "cohort": "SYNTH-TERT",
+                            "assembly": "GRCh38"
+                        },
+                        "SYNTH-TERT.mutenricher.hotspot_combined.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "2": [
+                    [
                         "MUTENRICHER",
                         "mutenricher",
                         "1.3.3"
+                    ]
+                ],
+                "hotspot_combined": [
+                    [
+                        {
+                            "id": "SYNTH-TERT",
+                            "cohort": "SYNTH-TERT",
+                            "assembly": "GRCh38"
+                        },
+                        "SYNTH-TERT.mutenricher.hotspot_combined.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
                     ]
                 ],
                 "results": [
@@ -38,7 +58,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-10-23T15:31:14.469286725",
+        "timestamp": "2026-11-28T22:21:41.541613099",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "25.10.4"
@@ -46,6 +66,24 @@
     },
     "homo_sapiens - synthetic TERT cohort - per-sample vcfs": {
         "content": [
+            [
+                "Region",
+                "region_name",
+                "num_mutations",
+                "length",
+                "effective_length",
+                "bg_type",
+                "bg_prob",
+                "region_pval",
+                "WAP",
+                "WAP_pval",
+                "Fisher_pval",
+                "FDR_BH",
+                "num_samples",
+                "position_counts",
+                "mutation_counts",
+                "samples"
+            ],
             [
                 "Region",
                 "region_name",
@@ -73,7 +111,7 @@
                 ]
             ]
         ],
-        "timestamp": "2026-10-23T15:31:19.66025134",
+        "timestamp": "2026-11-28T22:21:47.891065708",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "25.10.4"

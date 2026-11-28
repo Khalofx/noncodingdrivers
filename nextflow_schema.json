@@ -445,7 +445,7 @@
                 "run_mutenricher": {
                     "type": "boolean",
                     "fa_icon": "fas fa-play",
-                    "description": "Run MutEnricher as a QC caller (mutation burden). Its native table is published and never enters the p-value combination.",
+                    "description": "Run MutEnricher as a QC caller (mutation burden). Its native tables are published and never enter the p-value combination.",
                     "help_text": "MutEnricher reads per-sample PASS VCFs, which the vcf, sarek and maf entry tiers provide; mutations-tier cohorts are not run through it. Its element p-values correlate with ActiveDriverWGS, so it replicates the burden test rather than adding independent evidence."
                 },
                 "mutenricher_mappable_regions": {
