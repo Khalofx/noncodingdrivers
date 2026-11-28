@@ -174,6 +174,16 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
   configuration's `normalize_by_sites`; a configuration given with `--oncodrivefml_conf` is used
   as written.
 
+- MutEnricher (QC-only, `--run_mutenricher`): `callers/mutenricher/<cohort>.mutenricher.tsv` is now
+  the tool's region (burden) test table; the table that Fisher-combines it with the hotspot test is
+  published as `<cohort>.mutenricher.hotspot_combined.tsv` and documented as exploratory. On
+  shuffled ESAD-UK data the combined table called 600–685 regions per replicate at the tool's FDR <
+  0.1 (region test: 0–3), because the hotspot test forms its windows from the mutations it then
+  tests. A hotspot candidate now needs at least 5 mutations from at least 3 samples
+  (`--min-hs-vars 5 --min-hs-samps 3`, the exome-run setting of Soltis et al. 2020; tool defaults 3
+  and 2), which lowers the chance calls to 4–8 per replicate without calibrating the test
+  (`docs/validation.md`). MutEnricher never enters the combination: no consensus result changes.
+
 ### `Fixed`
 
 - `benchmarks/validate_liver_hcc.py --layer full` reads `candidates/<cohort>.candidates.tsv`, the

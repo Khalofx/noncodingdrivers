@@ -181,8 +181,10 @@ configuration. In this release both callers test SNVs only.
   per-shard simulation seeds, so its p-values depend on the shard size (reproducible for a fixed
   value). The COSMIC Cancer Gene Census list bundled in the OncodriveCLUSTL wheel is reduced to its
   header in the image; the `CGC` column is `Non Available` on hg38 in any case.
-- **MutEnricher** (`--run_mutenricher`, default `false`): QC only. Its native region table is
-  published and never enters the combination; it reads the per-sample VCFs.
+- **MutEnricher** (`--run_mutenricher`, default `false`): QC only. Its native region (burden) test
+  table is published and never enters the combination; it reads the per-sample VCFs. The table that
+  adds MutEnricher's hotspot test is published as exploratory, because that test is not calibrated
+  ([output](output.md#driver-discovery)).
 
 The per-caller p-values are combined per element with the empirical Brown's method
 (`--combination_method ebm`, default) or ACAT (`acat`); both are always published, and the chosen

@@ -550,6 +550,39 @@ adapter's START = BED start (unchanged), the scored positions are exactly the BE
 base per fragment is mapped, but it has no score and is dropped (43 of 231,472 SYNTH-NC SNVs). START + 1
 would drop the first base of every fragment from the background. The adapter is kept.
 
+## MutEnricher calibration check
+
+The pipeline does not run MutEnricher (QC-only) on the null replicates, so its calibration was
+checked outside it. ESAD-UK (93 samples) on the PCAWG-style catalogue: the observed mutation table
+and the three null replicates of the re-baseline above were projected to per-sample VCFs
+(`benchmarks/table_to_vcfs.py`) and run in the pinned image with the module's command and options,
+the pipeline's callable territory as mappable regions, once with the tool's default hotspot
+thresholds (3 mutations from 2 samples) and once with 5 mutations from 3 samples (the latter: jobs
+399448–399451). MutEnricher tests each of the 2,050,985 catalogue rows on its own.
+
+| ESAD-UK: regions at the tool's FDR < 0.1                   | Null replicates 1 / 2 / 3 | Observed |
+| ---------------------------------------------------------- | ------------------------- | -------- |
+| Region (burden) test, `FDR_BH`                             | 0 / 0 / 3                 | 53       |
+| Region + hotspot, `Fisher_FDR`, default hotspot thresholds | 630 / 600 / 685           | 2,112    |
+| Region + hotspot, `Fisher_FDR`, 5 mutations from 3 samples | 4 / 7 / 8                 | 247      |
+
+The region table is identical under both threshold settings. ActiveDriverWGS calls no element on the
+same null replicates.
+
+The hotspot test is the cause. MutEnricher 1.3.3 forms candidate hotspots from the data (the
+minimum number of mutations, from the minimum number of samples, within 50 bp), tests each
+candidate's own span with a binomial test as if the window had been fixed in advance, corrects over
+the candidates only and Fisher-combines the result with the region p-value. On the null replicates
+every candidate passed that correction: 775 of 775, 757 of 757 and 843 of 843 with the defaults, and
+6 of 6, 7 of 7 and 6 of 6 with the stricter thresholds. The stricter thresholds are those Soltis et
+al. 2020 state for their exome runs; they make chance candidates rare and do not calibrate the test,
+and the number of chance candidates grows with the mutation burden (one cohort was tested). The
+main text of Soltis et al. 2020 reports agreement with other tools and the recovery of the _TERT_
+promoter in liver cancer, and no test on null data.
+
+The module therefore publishes the region table as MutEnricher's result and the combined table as
+exploratory, with the stricter hotspot thresholds (`conf/modules.config`).
+
 ## Published-cohort validation (D42)
 
 Runs of `d6346d1`, before the Phase 2 fixes; the re-baseline above gives the current benchmark numbers.

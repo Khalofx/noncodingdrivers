@@ -44,7 +44,8 @@ nextflow_process {
         }
     }
 
-    // The native table is published unmodified: assert its 17 native columns and the planted element
+    // The native tables are published unmodified: assert the 16 columns of the region table, the 17
+    // of the exploratory combined table and the planted element
     test("homo_sapiens - synthetic TERT cohort - per-sample vcfs") {
 
         when {
@@ -73,13 +74,17 @@ nextflow_process {
             def cols  = table[0].tokenize('\t')
             def tert  = table.drop(1).collect { line -> line.split('\t', -1) }
                              .find { row -> row[cols.indexOf('region_name')] == 'TERT_promoter_fixture' }
+            def combined = path(process.out.hotspot_combined[0][1]).readLines()[0].tokenize('\t')
             assert process.success
             assertAll(
                 { assert cols == [ 'Region', 'region_name', 'num_mutations', 'length', 'effective_length', 'bg_type',
-                                   'bg_prob', 'region_pval', 'WAP', 'WAP_pval', 'hotspot_pvals', 'Fisher_pval',
-                                   'Fisher_FDR', 'num_samples', 'position_counts', 'mutation_counts', 'samples' ] },
+                                   'bg_prob', 'region_pval', 'WAP', 'WAP_pval', 'Fisher_pval', 'FDR_BH',
+                                   'num_samples', 'position_counts', 'mutation_counts', 'samples' ] },
+                { assert combined == [ 'Region', 'region_name', 'num_mutations', 'length', 'effective_length', 'bg_type',
+                                       'bg_prob', 'region_pval', 'WAP', 'WAP_pval', 'hotspot_pvals', 'Fisher_pval',
+                                       'Fisher_FDR', 'num_samples', 'position_counts', 'mutation_counts', 'samples' ] },
                 { assert tert != null && tert[cols.indexOf('num_samples')] == '10' },
-                { assert snapshot(cols, process.out.versions_mutenricher).match() }
+                { assert snapshot(cols, combined, process.out.versions_mutenricher).match() }
             )
         }
     }

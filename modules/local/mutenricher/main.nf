@@ -4,8 +4,12 @@ process MUTENRICHER {
 
     // MutEnricher 1.3.3 (MIT), QC-only. Its element p-values correlate with ActiveDriverWGS
     // (Spearman rho +0.67 in two cohorts) and not with OncodriveFML: it replicates the
-    // mutation-burden family rather than adding independent evidence, so its native table is
-    // published as is and never enters the p-value combination.
+    // mutation-burden family rather than adding independent evidence, so its native tables are
+    // published as they are and never enter the p-value combination.
+    // Two tables: the region (burden) test, and the region test Fisher-combined with the hotspot
+    // test. The hotspot test forms its windows from the mutations it then tests and is not
+    // calibrated (docs/validation.md, MutEnricher calibration check): the combined table is
+    // published as exploratory.
     // No conda directive: MutEnricher has no Bioconda or conda-forge package. The image
     // (containers/mutenricher) pins python 3.7, builds cyvcf2 from source and carries bgzip and
     // tabix from htslib 1.21.
@@ -19,6 +23,7 @@ process MUTENRICHER {
 
     output:
     tuple val(meta), path("${prefix}.mutenricher.tsv"), emit: results
+    tuple val(meta), path("${prefix}.mutenricher.hotspot_combined.tsv"), emit: hotspot_combined
     tuple val("${task.process}"), val('mutenricher'), eval('cat mutenricher.version.txt'), topic: versions, emit: versions_mutenricher
 
     when:
@@ -52,14 +57,18 @@ process MUTENRICHER {
         --mappable-regions ${mappable} \\
         ${args}
 
-    # The native region table, published unmodified
-    cp ${prefix}/${prefix}_region_WAP_hotspot_Fisher_enrichments.txt ${prefix}.mutenricher.tsv
+    # The native tables, published unmodified. Region (burden) test: FDR_BH is over the returned
+    # regions (with --no-wap, Fisher_pval repeats region_pval). Exploratory: the region test
+    # Fisher-combined with the hotspot test.
+    cp ${prefix}/${prefix}_region_WAP_enrichments.txt ${prefix}.mutenricher.tsv
+    cp ${prefix}/${prefix}_region_WAP_hotspot_Fisher_enrichments.txt ${prefix}.mutenricher.hotspot_combined.tsv
     """
 
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
     """
     touch ${prefix}.mutenricher.tsv
+    touch ${prefix}.mutenricher.hotspot_combined.tsv
     echo "1.3.3" > mutenricher.version.txt
     """
 }

@@ -56,7 +56,7 @@ output:
       pattern: "*.tsv"
   - mutenricher:
       type: file
-      description: "[ val(meta), path(table) ] MutEnricher's native region table (QC-only)"
+      description: "[ val(meta), path(table) ] MutEnricher's native region (burden) test table (QC-only)"
       pattern: "*.mutenricher.tsv"
   - harmonized:
       type: file

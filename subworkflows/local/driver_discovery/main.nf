@@ -75,7 +75,7 @@ workflow DRIVER_DISCOVERY {
     emit:
     coords         = ch_coords                          // channel: [ val(meta2), path(coords) ]
     raw            = ch_raw.map { meta, _caller, tsv -> [ meta, tsv ] } // channel: [ val(meta), path(caller table) ]
-    mutenricher    = ch_mutenricher                     // channel: [ val(meta), path(native table) ]
+    mutenricher    = ch_mutenricher                     // channel: [ val(meta), path(native region-test table) ]
     harmonized     = HARMONIZECALLS.out.harmonized      // channel: [ val(meta), path(harmonized) ]
     matched        = ANCHOR_JOIN.out.out_file           // channel: [ val(meta), path(matched) ]
     consensus      = COMBINEPVALUES.out.consensus       // channel: [ val(meta), path(consensus) ]
