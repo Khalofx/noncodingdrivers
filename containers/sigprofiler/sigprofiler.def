@@ -1,0 +1,27 @@
+Bootstrap: docker
+From: python:3.12.16-slim-bookworm
+
+# Apptainer recipe of the same runtime as the Dockerfile in this folder (same base, same lock), for
+# building and testing on an HPC node before the image is published:
+#     apptainer build --fakeroot noncodingdrivers-sigprofiler-1.6.1.sif sigprofiler.def
+# The maintained, published image is ghcr.io/khalofx/noncodingdrivers-sigprofiler:1.6.1, built
+# from the Dockerfile.
+
+%files
+    requirements.txt /opt/sigprofiler/requirements.txt
+
+%post
+    set -eu
+    apt-get update && apt-get install -y --no-install-recommends procps poppler-utils
+    rm -rf /var/lib/apt/lists/*
+    pip install --no-cache-dir --no-deps --extra-index-url https://download.pytorch.org/whl/cpu \
+        -r /opt/sigprofiler/requirements.txt
+    pip check
+    SigProfilerMatrixGenerator install --help > /dev/null
+    SigProfilerExtractor sigprofilerextractor --help > /dev/null
+    python -c "from SigProfilerAssignment import Analyzer"
+
+%labels
+    Name noncodingdrivers-sigprofiler
+    Version 1.6.1
+    License BSD-2-Clause
