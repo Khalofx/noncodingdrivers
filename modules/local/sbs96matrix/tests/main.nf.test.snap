@@ -1,0 +1,126 @@
+{
+    "synth_tert": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "synth_tert",
+                        "cohort": "synth_tert",
+                        "assembly": "GRCh38"
+                    },
+                    "synth_tert.SBS96.tsv:md5,46c8a223c453b1205ad04fdf676421b5"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "synth_tert",
+                        "cohort": "synth_tert",
+                        "assembly": "GRCh38"
+                    },
+                    "synth_tert.sbs96_mutations.tsv:md5,f6c28fdddb2c1610074924c773343dbd"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "synth_tert",
+                        "cohort": "synth_tert",
+                        "assembly": "GRCh38"
+                    },
+                    "synth_tert.sbs96_summary.tsv:md5,dd362b9cad62283d9ffe179170df7662"
+                ]
+            ]
+        ],
+        "timestamp": "2026-11-29T22:02:47.310079496",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    },
+    "synth_tert - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "synth_tert",
+                            "cohort": "synth_tert",
+                            "assembly": "GRCh38"
+                        },
+                        "synth_tert.SBS96.tsv:md5,13b718a97ea3bafe1e1ef330c4be9199"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "synth_tert",
+                            "cohort": "synth_tert",
+                            "assembly": "GRCh38"
+                        },
+                        "synth_tert.sbs96_mutations.tsv:md5,5fef28a44ec741ee42330dbdb2bb23de"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "synth_tert",
+                            "cohort": "synth_tert",
+                            "assembly": "GRCh38"
+                        },
+                        "synth_tert.sbs96_summary.tsv:md5,0e65950bef6f55717adb4900bdc3271d"
+                    ]
+                ],
+                "3": [
+                    [
+                        "SBS96MATRIX",
+                        "python",
+                        "3.11.14"
+                    ]
+                ],
+                "matrix": [
+                    [
+                        {
+                            "id": "synth_tert",
+                            "cohort": "synth_tert",
+                            "assembly": "GRCh38"
+                        },
+                        "synth_tert.SBS96.tsv:md5,13b718a97ea3bafe1e1ef330c4be9199"
+                    ]
+                ],
+                "mutations": [
+                    [
+                        {
+                            "id": "synth_tert",
+                            "cohort": "synth_tert",
+                            "assembly": "GRCh38"
+                        },
+                        "synth_tert.sbs96_mutations.tsv:md5,5fef28a44ec741ee42330dbdb2bb23de"
+                    ]
+                ],
+                "summary": [
+                    [
+                        {
+                            "id": "synth_tert",
+                            "cohort": "synth_tert",
+                            "assembly": "GRCh38"
+                        },
+                        "synth_tert.sbs96_summary.tsv:md5,0e65950bef6f55717adb4900bdc3271d"
+                    ]
+                ],
+                "versions_python": [
+                    [
+                        "SBS96MATRIX",
+                        "python",
+                        "3.11.14"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-11-29T22:02:53.333033042",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    }
+}

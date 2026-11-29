@@ -1,0 +1,60 @@
+nextflow_process {
+
+    name "Test Process SBS96MATRIX"
+    script "../main.nf"
+    process "SBS96MATRIX"
+
+    tag "modules"
+    tag "modules_local"
+    tag "sbs96matrix"
+
+    // SYNTH-TERT (30 donors, 461 SNVs, 1 DNP, 1 deletion) on the chr5:1-1.4 Mb FASTA window
+    test("synth_tert") {
+
+        when {
+            process {
+                """
+                def td = "\${params.pipelines_testdata_base_path}data/synthetic_tert"
+                input[0] = [ [ id:'synth_tert', cohort:'synth_tert', assembly:'GRCh38' ], file("\${td}/mutations.tsv", checkIfExists: true) ]
+                input[1] = [ [ id:'GRCh38' ], file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa", checkIfExists: true),
+                             file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa.fai", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            def m = path(process.out.matrix[0][1]).readLines()
+            def summary = path(process.out.summary[0][1]).readLines().drop(1).collectEntries { line -> def f = line.tokenize('\t'); [ f[0], f[1] ] }
+            def total = m.drop(1).sum { line -> line.tokenize('\t').drop(1).sum { v -> v.toInteger() } }
+            assert process.success
+            assertAll(
+                { assert m.size() == 97 && m[1].startsWith('A[C>A]A\t') && m[96].startsWith('T[T>G]T\t') },
+                { assert summary.snvs_in == '461' && summary.non_snv_rows == '2' },
+                { assert summary.snvs_counted.toInteger() == total },
+                { assert m[0].tokenize('\t').size() == summary.samples.toInteger() + 1 },
+                { assert snapshot(process.out.matrix, process.out.mutations, process.out.summary).match() }
+            )
+        }
+    }
+
+    test("synth_tert - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                def td = "\${params.pipelines_testdata_base_path}data/synthetic_tert"
+                input[0] = [ [ id:'synth_tert', cohort:'synth_tert', assembly:'GRCh38' ], file("\${td}/mutations.tsv", checkIfExists: true) ]
+                input[1] = [ [ id:'GRCh38' ], file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa", checkIfExists: true),
+                             file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa.fai", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert snapshot(process.out).match()
+        }
+    }
+}

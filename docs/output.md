@@ -211,7 +211,11 @@ summary is also written to `driver_evidence.tsv` (see [the evidence table](#post
 <details markdown="1">
 <summary>Output files</summary>
 
-- `qc/sigprofiler/` (`--run_sigprofiler`): the SigProfiler output (mutation matrices and extracted signatures) of the cohort's SNVs; QC only, nothing else reads it.
+- `qc/sigprofiler/` (`--run_sigprofiler`): QC only, nothing else reads it.
+  - `<cohort>.SBS96.tsv`: the SBS96 matrix, `MutationType` (the 96 classes in SigProfiler's order) then one column per sample with a counted SNV, counted on the pipeline's GRCh38 FASTA with SigProfilerMatrixGenerator 1.6.0's rules.
+  - `<cohort>.sbs96_summary.tsv`: the input rows, the SNVs, the SNVs left out by each rule (`exact_duplicates`, `contig_not_in_fasta`, `window_outside_contig`, `ref_mismatch`, `window_not_acgt`) and the SNVs counted.
+  - `<cohort>/`: the SigProfilerExtractor output: every solution (`SBS96/All_Solutions/`), the suggested solution (`SBS96/Suggested_Solution/`) with its decomposition to COSMIC v3.6, plots, `reports.html`, `Seeds.txt` (root seed `--seed`) and `JOB_METADATA.txt` (versions and parameters).
+  - `<cohort>.COSMIC_SBS96_Activities.txt`: mutations attributed to each COSMIC SBS signature per sample (the decomposed suggested solution); shown in the MultiQC report.
 
 </details>
 

@@ -1,0 +1,11 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/environment-schema.json
+# Documentation of the runtime: the module runs bin/sbs96_matrix.py in the utils image
+# (containers/utils: python 3.11, numpy, pandas) and has no conda directive.
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - conda-forge::numpy=1.26.4
+  - conda-forge::pandas=2.3.3
+  - conda-forge::python=3.11
