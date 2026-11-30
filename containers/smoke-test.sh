@@ -4,7 +4,7 @@
 #       /pipeline/containers/smoke-test.sh <name>
 set -euo pipefail
 
-name="${1:?Specify utils, activedriverwgs, mutenricher, oncodrivefml, oncodriveclustl, combinepvalues, motifbreakr or opencravat}"
+name="${1:?Specify utils, activedriverwgs, mutenricher, oncodrivefml, oncodriveclustl, combinepvalues, motifbreakr, opencravat or sigprofiler}"
 
 # Nextflow's task wrapper runs ps inside every task container to collect CPU and memory metrics.
 command -v ps > /dev/null || { echo "ps (procps) is missing from the ${name} image" >&2; exit 1; }
@@ -62,6 +62,40 @@ case "${name}" in
             echo 'TERT C228T ELK4 gain not reproduced' >&2
             exit 1
         fi
+        ;;
+    sigprofiler)
+        python - << 'PY'
+import importlib.metadata as m
+want = {"SigProfilerExtractor": "1.6.1", "SigProfilerAssignment": "1.1.6",
+        "SigProfilerMatrixGenerator": "1.6.0", "sigProfilerPlotting": "1.6.0"}
+got = {p: m.version(p) for p in want}
+assert got == want, got
+assert m.version("torch").endswith("+cpu"), m.version("torch")
+PY
+        SigProfilerMatrixGenerator install --help > /dev/null
+        SigProfilerExtractor sigprofilerextractor --help > /dev/null
+        command -v pdftoppm > /dev/null
+        # COSMIC v3.4 fit of two synthetic SBS96 profiles, offline: 400 SBS7a + 100 SBS5 and
+        # 250 SBS2 + 250 SBS13 + 100 SBS1 must be assigned back to those signatures
+        tmp=$(mktemp -d)
+        (cd "$tmp" && python - << 'PY'
+import glob, os
+import numpy as np, pandas as pd, SigProfilerAssignment
+from SigProfilerAssignment import Analyzer
+d = os.path.dirname(SigProfilerAssignment.__file__)
+ref = pd.read_csv(f"{d}/data/Reference_Signatures/GRCh38/COSMIC_v3.4_SBS_GRCh38.txt", sep="\t", index_col=0)
+m = pd.DataFrame({"UV": np.rint(400 * ref["SBS7a"] + 100 * ref["SBS5"]).astype(int),
+                  "APOBEC": np.rint(250 * ref["SBS2"] + 250 * ref["SBS13"] + 100 * ref["SBS1"]).astype(int)})
+m.index.name = "MutationType"
+m.to_csv("m.txt", sep="\t")
+Analyzer.cosmic_fit(samples="m.txt", output="out", input_type="matrix", context_type="96",
+                    genome_build="GRCh38", cosmic_version=3.4, make_plots=False, verbose=False)
+a = pd.read_csv(glob.glob("out/**/Assignment_Solution_Activities.txt", recursive=True)[0], sep="\t", index_col=0)
+uv, apo = a.loc["UV"], a.loc["APOBEC"]
+assert set(uv[uv > 0].index) == {"SBS7a", "SBS5"} and abs(uv["SBS7a"] - 400) <= 10, uv[uv > 0].to_dict()
+assert set(apo[apo > 0].index) == {"SBS2", "SBS13", "SBS1"} and abs(apo["SBS2"] - 250) <= 10, apo[apo > 0].to_dict()
+PY
+        )
         ;;
     opencravat)
         python -c "import importlib.metadata as m; v = m.version('open-cravat'); assert v == '3.2.4', v"
