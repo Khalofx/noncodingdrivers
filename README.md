@@ -22,6 +22,10 @@ leakage or mutations concentrated in one patient, and the annotation of each can
 mutations. No step filters a mutation or re-ranks an element; the flags and annotations are
 added files.
 
+![Metro map of the noncodingdrivers workflow](docs/images/metro_map.svg)
+
+In the metro map, white stations run by default and grey stations are opt-in.
+
 1. Input harmonisation: an assembly check of every row against its declared build (EBI
    vcf_assembly_checker), contig renaming, MAF conversion (maf2vcf.pl), an opt-in GRCh37/hg19 to
    GRCh38 liftover (Picard LiftoverVcf), normalisation and PASS filtering (bcftools), and one

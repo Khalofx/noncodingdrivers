@@ -9,6 +9,10 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
 
 ### `Added`
 
+- Repository metadata: `CITATION.cff`, the author's affiliation in the manifest, and a metro map of
+  the workflow (`docs/images/metro_map.svg`, shown in the README and named in `manifest.diagram`).
+  `docs/validation.md` states the access tier and citation terms of the PCAWG consensus mutation
+  file, and `CITATIONS.md` cites it.
 - PCAWG-style element catalogue as the default `element_catalogue` (datasheet `1.3.0`):
   `GRCh38_pcawg_style.gencode_v50.bed` (642,261 elements), the element definitions of Rheinbay et
   al. 2020 rebuilt natively on GRCh38 from GENCODE v50 (promoter core, UTRs, splice sites, lncRNAs,

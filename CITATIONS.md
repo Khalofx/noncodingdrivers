@@ -35,6 +35,7 @@
 - universalmotif — https://bioconductor.org/packages/universalmotif/
 - JASPAR — Rauluseviciute I, et al. Nucleic Acids Res 2024. doi:10.1093/nar/gkad1059
 - PCAWG non-coding drivers — Rheinbay E, et al. Nature 2020. doi:10.1038/s41586-020-1965-x
+- PCAWG consensus somatic mutation calls (validation cohorts; open-tier ICGC data, not redistributed) — ICGC/TCGA Pan-Cancer Analysis of Whole Genomes Consortium. Pan-cancer analysis of whole genomes. Nature 2020;578:82–93. doi:10.1038/s41586-020-1969-6
 - Ensembl Regulatory Build — Zerbino DR, et al. Genome Biol 2015. doi:10.1186/s13059-015-0621-5
 - GENCODE — Frankish A, et al. Nucleic Acids Res 2023. doi:10.1093/nar/gkac1071
 - miRBase (mature miRNA elements) — Kozomara A, Birgaoanu M, Griffiths-Jones S. Nucleic Acids Res 2019. doi:10.1093/nar/gky1141
