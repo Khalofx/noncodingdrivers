@@ -5,9 +5,12 @@ per-element result tables of three PCAWG cohorts (Liver-HCC-public, LIRI-JP and 
 2026-10-06) and of the synthetic cohort SYNTH-NC (2026-09-23), with the inputs, images, tool
 versions and checksums recorded in [`tests/regression/PROVENANCE.md`](../tests/regression/PROVENANCE.md),
 the checksums in `sha256sum -c` form in `tests/regression/baseline.sha256`, and the expected values
-in `tests/regression/baseline.json`. The cohort data are not redistributed (the reuse terms of the
-PCAWG tables are unverified), so the regression runs are made on the Karakoram cluster, where the
-baseline folders are kept read-only. All runs are GRCh38.
+in `tests/regression/baseline.json`. The cohort data are not redistributed. The PCAWG consensus
+mutation file of the ICGC donors is open-tier data (no access approval is needed; the ICGC
+publication policy asks users to cite the source and to acknowledge the clinical contributors and
+data producers), but no licence was found that permits redistributing donor-level tables (checked
+2026-12-09). The regression runs are therefore made on the Karakoram cluster, where the baseline
+folders are kept read-only. All runs are GRCh38.
 
 Since datasheet 1.3.0 (the PCAWG-style element catalogue), the acceptance reference for current runs
 is `tests/regression/reference_pcawg_style.json` (the re-baseline on that catalogue, below; provenance

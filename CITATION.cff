@@ -1,0 +1,19 @@
+# version, date-released and doi are added at the first release
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file, and cite the tools and data listed in CITATIONS.md."
+title: "noncodingdrivers: cohort-level discovery and explanation of candidate non-coding regulatory driver elements from pre-called somatic variants"
+type: software
+authors:
+  - family-names: Juma
+    given-names: Khalifa
+    orcid: "https://orcid.org/0009-0005-5227-5772"
+    affiliation: "Mohamed bin Zayed University of Artificial Intelligence"
+repository-code: "https://github.com/Khalofx/noncodingdrivers"
+license: MIT
+keywords:
+  - cancer genomics
+  - somatic variants
+  - non-coding drivers
+  - regulatory elements
+  - nextflow
+abstract: "A Nextflow pipeline on the nf-core template that finds candidate non-coding driver elements in cohorts of cancer genomes from pre-called somatic variants and reports the evidence for and against each one."
