@@ -12,7 +12,7 @@ process SIGPROFILEREXTRACTOR {
     //  --seeds: a Seeds.txt holding the pipeline's --seed as root seed, so the run is reproducible.
     // No conda directive: the image pins the CPU-only PyTorch wheel (containers/sigprofiler).
     // ghcr.io/khalofx/noncodingdrivers-sigprofiler:1.6.1, pinned by digest
-    container 'ghcr.io/khalofx/noncodingdrivers-sigprofiler@sha256:DIGEST_PENDING'
+    container 'ghcr.io/khalofx/noncodingdrivers-sigprofiler@sha256:16f962d8d7f649b1d1dbfe6f69ba2143cf9ac19db55e7098bdfab785c30d33c5'
 
     input:
     tuple val(meta), path(matrix)
