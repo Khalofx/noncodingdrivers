@@ -1,0 +1,96 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "sbs96matrix"
+description: Per-sample SBS96 mutation counts of a cohort mutation table on the pipeline's GRCh38 FASTA, with the rules of SigProfilerMatrixGenerator 1.6.0
+keywords:
+  - mutational signatures
+  - sbs96
+  - sigprofiler
+tools:
+  - "python":
+      description: "Pipeline script bin/sbs96_matrix.py (numpy, pandas)"
+      homepage: "https://github.com/Khalofx/noncodingdrivers"
+      documentation: "https://github.com/Khalofx/noncodingdrivers/blob/dev/docs/validation.md"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Cohort meta map, e.g. `[ id:'PACA-CA', cohort:'PACA-CA', assembly:'GRCh38' ]`
+    - mutations:
+        type: file
+        description: Canonical cohort mutation table (sample, chrom, pos, ref, alt, ...)
+        pattern: "*.tsv"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Reference meta map, e.g. `[ id:'GRCh38' ]`
+    - fasta:
+        type: file
+        description: GRCh38 FASTA of the pipeline
+        pattern: "*.{fa,fasta}"
+        ontologies: []
+    - fai:
+        type: file
+        description: samtools faidx index of the FASTA
+        pattern: "*.fai"
+        ontologies: []
+
+output:
+  matrix:
+    - - meta:
+          type: map
+          description: Cohort meta map
+      - "${prefix}.SBS96.tsv":
+          type: file
+          description: SBS96 matrix, MutationType then one column per sample with a counted SNV (SigProfiler matrix layout)
+          pattern: "*.SBS96.tsv"
+          ontologies: []
+  mutations:
+    - - meta:
+          type: map
+          description: Cohort meta map
+      - "${prefix}.sbs96_mutations.tsv":
+          type: file
+          description: Every counted SNV with its SBS96 MutationType
+          pattern: "*.sbs96_mutations.tsv"
+          ontologies: []
+  summary:
+    - - meta:
+          type: map
+          description: Cohort meta map
+      - "${prefix}.sbs96_summary.tsv":
+          type: file
+          description: Counts of the input rows, the SNVs and every skip rule
+          pattern: "*.sbs96_summary.tsv"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The name of the tool
+      - python3 --version | sed 's/Python //':
+          type: eval
+          description: The expression to obtain the version of the tool
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The name of the tool
+      - python3 --version | sed 's/Python //':
+          type: eval
+          description: The expression to obtain the version of the tool
+
+authors:
+  - "@Khalofx"
+maintainers:
+  - "@Khalofx"

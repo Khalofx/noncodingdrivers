@@ -1,0 +1,105 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "sigprofilerextractor"
+description: De novo mutational-signature extraction from an SBS96 matrix and its decomposition to COSMIC (SigProfilerExtractor), run as cohort-level QC
+keywords:
+  - mutational signatures
+  - cosmic
+  - sigprofiler
+  - nmf
+tools:
+  - "sigprofilerextractor":
+      description: "SigProfilerExtractor: de novo extraction of mutational signatures"
+      homepage: "https://github.com/AlexandrovLab/SigProfilerExtractor"
+      documentation: "https://osf.io/t6j7u/wiki/home/"
+      tool_dev_url: "https://github.com/AlexandrovLab/SigProfilerExtractor"
+      doi: "10.1016/j.xgen.2022.100179"
+      licence: ["BSD-2-Clause"]
+      identifier: ""
+  - "sigprofilerassignment":
+      description: "SigProfilerAssignment: assignment of mutational signatures to samples (decomposition to COSMIC)"
+      homepage: "https://github.com/AlexandrovLab/SigProfilerAssignment"
+      documentation: "https://osf.io/mz79v/wiki/home/"
+      tool_dev_url: "https://github.com/AlexandrovLab/SigProfilerAssignment"
+      doi: "10.1093/bioinformatics/btad756"
+      licence: ["BSD-2-Clause"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Cohort meta map, e.g. `[ id:'PACA-CA', cohort:'PACA-CA', assembly:'GRCh38' ]`
+    - matrix:
+        type: file
+        description: SBS96 matrix (MutationType then one column per sample), from SBS96MATRIX
+        pattern: "*.SBS96.tsv"
+        ontologies: []
+  - seed:
+      type: integer
+      description: Root seed of the extraction (the pipeline's --seed)
+
+output:
+  results:
+    - - meta:
+          type: map
+          description: Cohort meta map
+      - "${prefix}":
+          type: directory
+          description: The SigProfilerExtractor output folder (all solutions, the suggested solution and its COSMIC decomposition, plots, Seeds.txt, JOB_METADATA.txt)
+          pattern: "*"
+  activities:
+    - - meta:
+          type: map
+          description: Cohort meta map
+      - "${prefix}.COSMIC_SBS96_Activities.txt":
+          type: file
+          description: Mutations attributed to each COSMIC SBS signature per sample (decomposed suggested solution)
+          pattern: "*.COSMIC_SBS96_Activities.txt"
+          ontologies: []
+  versions_sigprofilerextractor:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - sigprofilerextractor:
+          type: string
+          description: The name of the tool
+      - cat sigprofilerextractor.version.txt:
+          type: eval
+          description: The expression to obtain the version of the tool
+  versions_sigprofilerassignment:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - sigprofilerassignment:
+          type: string
+          description: The name of the tool
+      - cat sigprofilerassignment.version.txt:
+          type: eval
+          description: The expression to obtain the version of the tool
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - sigprofilerextractor:
+          type: string
+          description: The name of the tool
+      - cat sigprofilerextractor.version.txt:
+          type: eval
+          description: The expression to obtain the version of the tool
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - sigprofilerassignment:
+          type: string
+          description: The name of the tool
+      - cat sigprofilerassignment.version.txt:
+          type: eval
+          description: The expression to obtain the version of the tool
+
+authors:
+  - "@Khalofx"
+maintainers:
+  - "@Khalofx"

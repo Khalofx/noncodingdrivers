@@ -187,6 +187,16 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
   (`--min-hs-vars 5 --min-hs-samps 3`, the exome-run setting of Soltis et al. 2020; tool defaults 3
   and 2), which lowers the chance calls to 4–8 per replicate without calibrating the test
   (`docs/validation.md`). MutEnricher never enters the combination: no consensus result changes.
+- Signature QC (`--run_sigprofiler`) rebuilt. The nf-core `sigprofiler` module could not run: its
+  image's SigProfilerMatrixGenerator 1.3.5 fails the in-task GRCh38 install since the Alexandrov
+  lab replaced that archive, and it started one SigProfilerExtractor worker per core of the node.
+  New `SBS96MATRIX` (`bin/sbs96_matrix.py`) counts the SBS96 matrix on the pipeline's own GRCh38
+  FASTA with SigProfilerMatrixGenerator 1.6.0's rules (identical matrices on Liver-HCC-public,
+  MELA-AU and ESAD-UK, apart from two ESAD-UK SNVs in chrY PAR1, which MatrixGenerator's reference
+  masks); new `SIGPROFILEREXTRACTOR` runs SigProfilerExtractor 1.6.1 on it in the new
+  pipeline-owned image `containers/sigprofiler`: no reference download, the task's CPUs, root seed
+  `--seed`, COSMIC v3.6. `--sigprofiler_genome`, the nf-core `sigprofiler` module and
+  `assets/awk/sigprofiler_input.awk` are removed. New start-up check `SIGPROFILER_FASTA_MISSING`.
 
 ### `Fixed`
 
@@ -221,5 +231,6 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
 | universalmotif        | 1.28.0  |
 | VEP AVI plugin        | 116     |
 | OpenCRAVAT            | 3.2.4   |
-| SigProfilerExtractor  | 1.2.2   |
+| SigProfilerExtractor  | 1.6.1   |
+| SigProfilerAssignment | 1.1.6   |
 | MultiQC               | 1.35    |

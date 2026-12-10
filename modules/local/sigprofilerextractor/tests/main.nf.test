@@ -1,0 +1,72 @@
+nextflow_process {
+
+    name "Test Process SIGPROFILEREXTRACTOR"
+    script "../main.nf"
+    process "SIGPROFILEREXTRACTOR"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "sigprofilerextractor"
+    tag "sbs96matrix"
+
+    // SBS96 matrix of SYNTH-TERT (30 donors on the chr5:1-1.4 Mb window) from SBS96MATRIX; a small
+    // extraction (tests/nextflow.config). The signatures are not asserted, only the run and its tables.
+    test("synth_tert - sbs96 matrix") {
+
+        setup {
+            run("SBS96MATRIX") {
+                script "../../sbs96matrix/main.nf"
+                process {
+                    """
+                    def td = "\${params.pipelines_testdata_base_path}data/synthetic_tert"
+                    input[0] = [ [ id:'synth_tert', cohort:'synth_tert', assembly:'GRCh38' ], file("\${td}/mutations.tsv", checkIfExists: true) ]
+                    input[1] = [ [ id:'GRCh38' ], file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa", checkIfExists: true),
+                                 file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa.fai", checkIfExists: true) ]
+                    """
+                }
+            }
+        }
+
+        when {
+            process {
+                """
+                input[0] = SBS96MATRIX.out.matrix
+                input[1] = 1
+                """
+            }
+        }
+
+        then {
+            def act = path(process.out.activities[0][1]).readLines()
+            def samples = path("${process.out.results[0][1]}/SBS96/Samples.txt").readLines()[0].tokenize('\t').drop(1)
+            def seeds = path("${process.out.results[0][1]}/Seeds.txt").readLines()
+            assert process.success
+            assertAll(
+                { assert act[0].startsWith('Samples\tSBS') },
+                { assert act.size() == samples.size() + 1 },
+                { assert seeds[1].tokenize('\t')[1] == '1' },
+                { assert snapshot(process.out.versions_sigprofilerextractor, process.out.versions_sigprofilerassignment).match() }
+            )
+        }
+    }
+
+    test("synth_tert - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'synth_tert', cohort:'synth_tert', assembly:'GRCh38' ], file("\${params.pipelines_testdata_base_path}data/synthetic_tert/mutations.tsv", checkIfExists: true) ]
+                input[1] = 1
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert snapshot(process.out).match()
+        }
+    }
+}

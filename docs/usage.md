@@ -249,7 +249,7 @@ covariance set (elements tested by every combined caller) and therefore every co
 | OpenCRAVAT 3.2.4 and its modules' code                | MIT                                                                                                                                               |
 | OpenCRAVAT module data (ccre_screen, repeat, clinvar) | ENCODE, UCSC table and NCBI terms: unrestricted use                                                                                               |
 | MultiQC                                               | GPL-3.0-or-later                                                                                                                                  |
-| SigProfilerExtractor, SigProfilerMatrixGenerator (QC) | BSD-2-Clause                                                                                                                                      |
+| SigProfiler suite (QC image), PyTorch CPU wheel       | BSD-2-Clause; PyTorch BSD-3-Clause                                                                                                                |
 | gnomAD v4.1 data                                      | CC0 1.0 (attribution requested)                                                                                                                   |
 | ENCODE Blacklist v2                                   | GPL-3.0 (repository licence)                                                                                                                      |
 | GIAB v3.6 stratifications                             | U.S. Government work (NIST)                                                                                                                       |
@@ -301,8 +301,7 @@ candidate or annotation file.
   `--run_vep`; score file `--alphagenome_avi`, downloaded by you, see below).
 - OpenCRAVAT 3.2.4 on the candidate mutations (`--run_opencravat`; annotators `ccre_screen`,
   `repeat` and `clinvar` in the pipeline image; no telemetry, see below).
-- SigProfiler cohort-level signature QC (`--run_sigprofiler`; `--sigprofiler_genome` for a
-  pre-installed GRCh38 genome on offline nodes).
+- SigProfiler cohort-level signature QC (`--run_sigprofiler`; see below).
 
 ### AlphaGenome AVI scores
 
@@ -368,6 +367,29 @@ and Simple Repeats tables are free for public and commercial use; ClinVar is NCB
 restrictions on use (some submitters may claim rights in their records); the hg38 gene mapper uses
 GENCODE 47 gene models and the UCSC hg38 sequence; the Gene Ontology module installed with the
 viewer widgets is CC BY 4.0 and is not run.
+
+### SigProfiler signature QC
+
+`--run_sigprofiler` adds two steps per cohort; nothing downstream reads them.
+
+- `SBS96MATRIX` counts each sample's single-base substitutions in the 96 SBS classes (the
+  pyrimidine-centred trinucleotide) on the pipeline's GRCh38 FASTA, the reference every other step
+  uses. SigProfilerMatrixGenerator builds its matrices only on its own registered, checksum-verified
+  copy of GRCh38, so the pipeline counts the matrix itself with MatrixGenerator 1.6.0's rules: an
+  SNV is skipped when its REF differs from the FASTA, when a base within 2 bp is not A, C, G or T,
+  or when it is an exact duplicate. On three PCAWG cohorts the matrix equals MatrixGenerator's
+  except for chrY PAR1, which MatrixGenerator's reference masks ([validation](validation.md#sigprofiler-signature-qc)).
+- `SIGPROFILEREXTRACTOR` runs SigProfilerExtractor 1.6.1 on that matrix (de novo extraction and
+  its decomposition to COSMIC v3.6 with SigProfilerAssignment) in the pipeline's image
+  `ghcr.io/khalofx/noncodingdrivers-sigprofiler:1.6.1` (`containers/sigprofiler`). No reference is
+  downloaded and the task runs offline. The root seed is `--seed`, so a rerun gives the same
+  solution; the task uses its own CPU allocation.
+
+SigProfilerExtractor's default extraction (1 to 25 signatures, 100 NMF replicates per rank) takes
+hours on a large cohort. Change it with `ext.args` of `SIGPROFILEREXTRACTOR` in a custom config, for
+example `ext.args = '--cosmic_version 3.6 --maximum_signatures 10 --nmf_replicates 50'` (keep
+`--cosmic_version`; the options are SigProfilerExtractor's own). The step needs a container
+profile.
 
 ## Context layers
 
@@ -622,7 +644,7 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
 - `wave`
   - A generic configuration profile to enable [Wave](https://seqera.io/wave/) containers. Use together with one of the above (requires Nextflow `24.03.0-edge` or later).
 - `conda`
-  - A generic configuration profile to be used with [Conda](https://conda.io/docs/). ActiveDriverWGS, OncodriveFML and MutEnricher have no conda package, so the callers cannot run under this profile, and ACAT needs `--skip_acat true` until an `r-acat` package is available. Use a container profile.
+  - A generic configuration profile to be used with [Conda](https://conda.io/docs/). ActiveDriverWGS, OncodriveFML and MutEnricher have no conda package, so the callers cannot run under this profile, nor can the SigProfiler step (its image pins the CPU-only PyTorch wheel), and ACAT needs `--skip_acat true` until an `r-acat` package is available. Use a container profile.
 
 ### `-resume`
 

@@ -1,0 +1,16 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/environment-schema.json
+# Documentation of the runtime only: the module has no conda directive and `-profile conda` is not
+# supported for it. The image (containers/sigprofiler) installs the full lock of
+# containers/sigprofiler/requirements.txt, including the CPU-only PyTorch wheel.
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - conda-forge::pip=25.2
+  - conda-forge::python=3.12
+  - pip:
+      - SigProfilerAssignment==1.1.6
+      - SigProfilerExtractor==1.6.1
+      - SigProfilerMatrixGenerator==1.6.0
+      - sigProfilerPlotting==1.6.0

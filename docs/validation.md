@@ -586,6 +586,42 @@ promoter in liver cancer, and no test on null data.
 The module therefore publishes the region table as MutEnricher's result and the combined table as
 exploratory, with the stricter hotspot thresholds (`conf/modules.config`).
 
+## SigProfiler signature QC
+
+**Reference.** SigProfilerMatrixGenerator 1.6.0 accepts only its own registered GRCh38 and checks
+each chromosome file against a built-in checksum, so it cannot read the pipeline's FASTA. Its
+GRCh38 (installed from the Alexandrov lab FTP, 1.8 GB) was decoded and compared with the pipeline's
+`hg38.chr.fa` (md5 838cd9f56ca7d7dd345cb025d188c991): chr1-22, X and MT have the same lengths and
+the same bases (the FASTA's 99 IUPAC ambiguity codes are N in MatrixGenerator's copy). On chrY,
+2,778,693 positions are N in MatrixGenerator's copy and bases in the FASTA, all within PAR1
+(chrY:10,001-2,781,479), whose sequence the FASTA also carries on chrX.
+
+**Counting rules.** `bin/sbs96_matrix.py` applies the rules MatrixGenerator 1.6.0 showed on two
+crafted inputs: single-base substitutions only; an exact duplicate row counted once; an SNV skipped
+when its REF differs from the reference or a base from position - 2 to + 2 is not A, C, G or T
+(MatrixGenerator reads that window for its SBS1536 context: an N at + 2 skips the SNV, an N at + 3
+does not); an SNV next to another SNV of the same sample still counted (MatrixGenerator also
+reports the pair as a doublet). The unit tests (`tests/test_sbs96_matrix.py`) cover each rule.
+
+**Matrices.** MatrixGenerator 1.6.0 (on its reference) and `SBS96MATRIX` (on the FASTA) on the
+cohort tables of the PCAWG-style re-baseline:
+
+| Cohort           | Samples | SNVs counted (pipeline) | SNVs counted (MatrixGenerator) | Cells that differ                     |
+| ---------------- | ------- | ----------------------- | ------------------------------ | ------------------------------------- |
+| Liver-HCC-public | 254     | 2,934,595               | 2,934,595                      | 0                                     |
+| MELA-AU          | 65      | 5,183,580               | 5,183,580                      | 0                                     |
+| ESAD-UK          | 93      | 2,246,930               | 2,246,928                      | 2 (chrY:1,086,240 and 1,198,315 PAR1) |
+
+The 96 rows come in MatrixGenerator's order and the samples are the same. `SBS96MATRIX` took 19-37 s
+(1.8-2.7 GB); MatrixGenerator took 70-151 s after its reference install.
+
+**Extraction.** SigProfilerExtractor 1.6.1 from a matrix needs no reference genome; it ran with no
+network (`--containall`). Without `--cpu`, as in the nf-core module, it started one worker per core
+of the 384-core node in a 16-CPU task (387 workers, about 105 GB) and made no progress; with the
+task's CPUs a reduced extraction of Liver-HCC-public (1-4 signatures, 10 NMF replicates, 8 CPUs)
+took 2 min 50 s and 4.8 GB. SigProfilerAssignment writes COSMIC plot templates on first use; the
+module points `--volume` at a task folder because the image is read-only.
+
 ## Published-cohort validation (D42)
 
 Runs of `d6346d1`, before the Phase 2 fixes; the re-baseline above gives the current benchmark numbers.

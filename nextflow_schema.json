@@ -755,14 +755,8 @@
                 "run_sigprofiler": {
                     "type": "boolean",
                     "fa_icon": "fas fa-chart-bar",
-                    "description": "Optional cohort-level QC: SigProfiler mutational-signature extraction and per-sample exposures. Slow; nothing downstream uses it."
-                },
-                "sigprofiler_genome": {
-                    "type": "string",
-                    "format": "directory-path",
-                    "exists": true,
-                    "fa_icon": "fas fa-folder-open",
-                    "description": "Pre-installed SigProfilerMatrixGenerator GRCh38 genome, for compute nodes without internet."
+                    "description": "Optional cohort-level QC: SBS96 counts on the pipeline's GRCh38 FASTA, SigProfilerExtractor de novo signature extraction decomposed to COSMIC v3.6, and the per-sample activities in the MultiQC report. Slow with the default extraction; nothing downstream uses it.",
+                    "help_text": "Needs the GRCh38 FASTA (--fasta or the datasheet); no SigProfiler reference is downloaded. The root seed of the extraction is --seed. Extraction options: ext.args of SIGPROFILEREXTRACTOR (SigProfilerExtractor's command-line options)."
                 }
             }
         },

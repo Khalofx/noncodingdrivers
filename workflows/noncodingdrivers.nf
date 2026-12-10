@@ -15,8 +15,8 @@ include { UNTAR as UNTAR_ONCODRIVEFML_GENOME } from '../modules/nf-core/untar/ma
 include { DRIVER_DISCOVERY                  } from '../subworkflows/local/driver_discovery'
 include { RUNSUMMARYMQC                     } from '../modules/local/runsummarymqc'
 include { GAWK as GENE_TSS                  } from '../modules/nf-core/gawk/main'
-include { GAWK as SIGPROFILER_INPUT         } from '../modules/nf-core/gawk/main'
-include { SIGPROFILER                       } from '../modules/nf-core/sigprofiler/main'
+include { SBS96MATRIX                       } from '../modules/local/sbs96matrix/main'
+include { SIGPROFILEREXTRACTOR              } from '../modules/local/sigprofilerextractor/main'
 include { EXPLAIN                           } from '../subworkflows/local/explain'
 include { peakFileMeta                      } from '../subworkflows/local/utils_nfcore_noncodingdrivers_pipeline'
 include { resolveReferences                 } from '../subworkflows/local/utils_nfcore_noncodingdrivers_pipeline'
@@ -417,19 +417,18 @@ workflow NONCODINGDRIVERS {
     }
 
     //
-    // Optional cohort-level QC: SigProfiler signature exposures per sample (nf-core sigprofiler).
-    // No element filter and no scoring use these exposures.
+    // Optional cohort-level QC: mutational-signature activities per sample. The SBS96 matrix is
+    // counted on the pipeline's GRCh38 FASTA (SBS96MATRIX) and SigProfilerExtractor runs on it, so
+    // no SigProfiler reference is downloaded. No element filter and no scoring use these activities.
     //
     if (params.run_sigprofiler) {
-        SIGPROFILER_INPUT(ch_mutations.map { meta, tsv -> [ meta, tsv, 'tsv' ] }, file("${projectDir}/assets/awk/sigprofiler_input.awk", checkIfExists: true), false)
-        SIGPROFILER(
-            SIGPROFILER_INPUT.out.output,
-            'GRCh38',
-            params.sigprofiler_genome ? file(params.sigprofiler_genome, checkIfExists: true) : [],
-            []
+        SBS96MATRIX(
+            ch_mutations,
+            channel.value([ [ id: 'GRCh38' ], file(refs.fasta, checkIfExists: true), file(refs.fasta_fai, checkIfExists: true) ])
         )
+        SIGPROFILEREXTRACTOR(SBS96MATRIX.out.matrix, params.seed)
         // per-sample COSMIC SBS96 activities reach MultiQC as custom content (assets/multiqc_config.yml)
-        ch_multiqc_files = ch_multiqc_files.mix(SIGPROFILER.out.results_sigprofiler.map { _meta, results -> results })
+        ch_multiqc_files = ch_multiqc_files.mix(SIGPROFILEREXTRACTOR.out.activities.map { _meta, activities -> activities })
     }
 
     //

@@ -19,7 +19,7 @@ custom_data:
   sigprofiler_sbs96_activities:
     file_format: "tsv"
     section_name: "SigProfiler SBS96 activities"
-    description: "Mutations attributed to each COSMIC SBS signature per sample (SigProfilerExtractor, decomposed to COSMIC). Cohort-level QC: no element filter or score uses these values."
+    description: "Mutations attributed to each COSMIC v3.6 SBS signature per sample: SigProfilerExtractor de novo extraction on the SBS96 matrix of the pipeline's GRCh38 FASTA, decomposed to COSMIC. Cohort-level QC: no element filter or score uses these values."
     plot_type: "bargraph"
     pconfig:
       id: "sigprofiler_sbs96_activities_plot"
@@ -27,4 +27,4 @@ custom_data:
       ylab: "Mutations"
 sp:
   sigprofiler_sbs96_activities:
-    fn: "COSMIC_SBS96_Activities.txt"
+    fn: "*.COSMIC_SBS96_Activities.txt"

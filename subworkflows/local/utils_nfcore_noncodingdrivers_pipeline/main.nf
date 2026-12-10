@@ -374,6 +374,10 @@ def validateDriverParameters(refs) {
         error("NULL_FASTA_MISSING: --run_null_calibration keeps each SNV's trinucleotide, read from the GRCh38 FASTA: set --fasta " +
               "(UCSC names, .fai beside it) or --reference_base.")
     }
+    if (params.run_sigprofiler && !refs.fasta) {
+        error("SIGPROFILER_FASTA_MISSING: --run_sigprofiler counts the SBS96 matrix on the GRCh38 FASTA: set --fasta " +
+              "(UCSC names, .fai beside it) or --reference_base.")
+    }
     if (params.run_vep && !refs.vep_cache) {
         error("--run_vep needs --vep_cache (or --reference_base for the datasheet): an offline Ensembl VEP cache directory (homo_sapiens/${params.vep_cache_version}_GRCh38 inside it).")
     }
