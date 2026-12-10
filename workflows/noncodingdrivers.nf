@@ -300,9 +300,21 @@ workflow NONCODINGDRIVERS {
             .filter { _id, meta, _consensus, _flags, _postfilter, _calibration, _clustl -> meta != null }
             .join(ch_coordinates)
     }
+    // remainder: true and the size check: a cohort with fewer caller tables than callers stops the
+    // run instead of being dropped by groupTuple
+    def n_harmonised = harmonised_callers.size()
     RUNSUMMARYMQC(
         DRIVER_DISCOVERY.out.consensus
-            .join(DRIVER_DISCOVERY.out.raw.groupTuple(size: harmonised_callers.size()))
+            .join(
+                DRIVER_DISCOVERY.out.raw
+                    .groupTuple(size: n_harmonised, remainder: true)
+                    .map { meta, tables ->
+                        if (tables.size() != n_harmonised) {
+                            error("CALLER_TABLE_MISSING: cohort ${meta.id} has ${tables.size()} caller table(s), expected ${n_harmonised} (${harmonised_callers.join(', ')}).")
+                        }
+                        [ meta, tables ]
+                    }
+            )
     )
     ch_multiqc_files = ch_multiqc_files.mix(RUNSUMMARYMQC.out.sections.map { _meta, sections -> sections })
 

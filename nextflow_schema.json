@@ -620,7 +620,7 @@
                     "default": "nominal",
                     "enum": ["nominal", "all"],
                     "fa_icon": "fas fa-search",
-                    "description": "Elements written to the evidence table: nominal (any caller or combination p < 0.01, or consensus_q < 0.25) or all."
+                    "description": "Elements written to the evidence table: nominal (any caller or combination p < 0.01, or consensus_q < 0.25, or < --fdr_threshold when that is above 0.25) or all."
                 }
             }
         },

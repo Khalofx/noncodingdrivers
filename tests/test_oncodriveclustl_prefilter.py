@@ -58,3 +58,21 @@ def test_no_snv_keeps_no_row(tmp_path):
     e.write_text("chr1\t100\t200\te1\n")
     kept, err = _run(tmp_path, m, e, 2)
     assert kept == [] and "0 of 1 element ids" in err
+
+
+def test_contig_names_compare_without_chr(tmp_path):
+    m = tmp_path / "m.tsv"
+    m.write_text("sample\tchrom\tpos\tref\talt\tvtype\n"
+                 "s1\tchr1\t101\tA\tC\tSNP\n"
+                 "s2\tchr1\t150\tA\tC\tSNP\n"
+                 "s1\tchrX\t11\tA\tC\tSNP\n"
+                 "s2\tchrX\t12\tA\tC\tSNP\n")
+    with_chr = tmp_path / "chr.bed"
+    with_chr.write_text("chr1\t100\t200\te1\nchrX\t10\t20\te2\nchr2\t10\t20\te3\n")
+    without_chr = tmp_path / "nochr.bed"
+    without_chr.write_text("1\t100\t200\te1\nX\t10\t20\te2\n2\t10\t20\te3\n")
+    kept, _ = _run(tmp_path, m, with_chr, 2)
+    assert kept == ["chr1\t100\t200\te1", "chrX\t10\t20\te2"]
+    kept, err = _run(tmp_path, m, without_chr, 2)
+    assert kept == ["1\t100\t200\te1", "X\t10\t20\te2"]   # the same ids; rows written as given
+    assert "2 of 3 element ids" in err

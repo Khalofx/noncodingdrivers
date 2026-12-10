@@ -41,7 +41,7 @@
                 "type": "string",
                 "enum": ["GRCh38", "hg38", "GRCh37", "hg19"],
                 "default": "GRCh38",
-                "errorMessage": "assembly must be GRCh38 or hg38 (GRCh37/hg19 rows need liftover, which is not available in this version)",
+                "errorMessage": "assembly must be GRCh38, hg38, GRCh37 or hg19 (GRCh37/hg19 rows are lifted over to GRCh38 only with --allow_hg19_liftover)",
                 "meta": ["assembly_declared"]
             },
             "vcf_tumour_id": {

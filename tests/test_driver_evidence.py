@@ -218,3 +218,14 @@ def test_caller_support_item_validates(tmp_path):
     assert not any(re.search(r"tier", r["evidence_item"]) or re.search(r"tier|driver", r["status"]) for r in rows)
     _, ev_old = _run(tmp_path, scope="all")   # a table without the column gives no caller_support row
     assert not any(r["evidence_item"] == "caller_support" for r in csv.DictReader(open(ev_old), delimiter="\t"))
+
+
+def test_nominal_scope_follows_an_fdr_above_025(tmp_path):
+    def ids(ev):
+        return {r["element_id"] for r in csv.DictReader(open(ev), delimiter="\t")}
+
+    nominal = {"promoter_A", "enhancer_B", "enhancer_C", "promoter_E"}
+    _, ev = _run(tmp_path, extra=["--fdr", "0.25"], out="fdr025.driver_evidence.tsv")
+    assert ids(ev) == nominal                 # CTCF_D: consensus_q 0.36, smallest p 0.2
+    _, ev = _run(tmp_path, extra=["--fdr", "0.5"], out="fdr05.driver_evidence.tsv")
+    assert ids(ev) == nominal | {"CTCF_D"}    # below --fdr, so written

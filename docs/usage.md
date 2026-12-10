@@ -216,8 +216,12 @@ at q < `--fdr_threshold` over at least three replicates, and recovery of the pla
 elements at least as good as the default consensus, on SYNTH-NC and Liver-HCC-public, recorded in
 `docs/validation.md`. The pipeline warns when such a caller is combined. A non-default caller named
 in `--consensus_callers` must also be enabled with its `--run_` flag; unknown names, duplicates and
-MutEnricher (QC-only) stop the run before any task. Combining another caller changes the EBM
-covariance set (elements tested by every combined caller) and therefore every consensus q-value.
+MutEnricher (QC-only) stop the run before any task. The EBM covariance of each pair of combined
+callers is estimated from the elements both callers tested, so combining another caller leaves the
+combined p-value of an element it did not test unchanged; the q-values still change, because the
+p-values of the elements it did test change. Two combined callers that tested only one or two
+elements in common have no covariance estimate: with `--combination_method ebm` the run stops and
+names the pair, with `acat` the `ebm_p` of the elements concerned is `NA`.
 
 ### Software licences
 
