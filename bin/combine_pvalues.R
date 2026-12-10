@@ -1,9 +1,13 @@
 #!/usr/bin/env Rscript
 # COMBINE_PVALUES: combine per-caller element p-values using published packages only.
-#   EBM  : EmpiricalBrownsMethod (Poole et al. 2016). Covariance from calculateCovariances() on
-#          the callers x elements p matrix of elements tested by every caller (per cohort);
-#          each multi-caller element is combined with combinePValues(); one-caller elements
-#          pass through unchanged.
+#   EBM  : EmpiricalBrownsMethod (Poole et al. 2016). The covariance of each pair of combined
+#          callers comes from calculateCovariances() on the p-values of the elements both callers
+#          tested (per cohort, at least 3 elements); each multi-caller element is combined with
+#          combinePValues() on the covariances of the callers that tested it; one-caller elements
+#          pass through unchanged. A pair in which one caller's p-values are identical over the
+#          shared elements has covariance 0. A pair that tested 1 or 2 elements in common has no
+#          estimate: --method ebm stops, --method acat writes ebm_p = NA for the elements that
+#          need the pair.
 #   ACAT : ACAT package (Liu & Xie 2020; github.com/yaowuliu/ACAT @ e737d7d, GPL-3, installed
 #          in the image, never vendored here). Inputs with p == 1 are removed before combining
 #          (the authors' ACAT-V convention); an element whose inputs are all 1 gets acat_p = 1.
@@ -77,14 +81,47 @@ complete <- n_tested == ncol(P)
 multi    <- n_tested > 1
 
 # --- Empirical Brown ---------------------------------------------------------------------
+# Covariance per pair of combined callers, from the elements both tested (at least min_shared).
 ebm_p <- first_p
 cv <- NULL
-if (ncol(P) > 1 && sum(complete) > 2) {
-    cv <- EmpiricalBrownsMethod:::calculateCovariances(t(P[complete, , drop = FALSE]))
+min_shared <- 3
+if (ncol(P) > 1 && any(multi)) {
+    caller <- sub("^p_", "", pcols)
+    cv <- matrix(0, ncol(P), ncol(P), dimnames = list(pcols, pcols))
+    unknown <- matrix(FALSE, ncol(P), ncol(P))
+    no_estimate <- character(0)
+    for (a in seq_len(ncol(P) - 1)) {
+        for (b in (a + 1):ncol(P)) {
+            both <- !is.na(P[, a]) & !is.na(P[, b])
+            n_both <- sum(both)
+            if (n_both == 0) next
+            if (n_both < min_shared) {
+                unknown[a, b] <- unknown[b, a] <- TRUE
+                no_estimate <- c(no_estimate, sprintf("%s and %s (%d tested by both)", caller[a], caller[b], n_both))
+                next
+            }
+            constant <- c(a, b)[c(length(unique(P[both, a])) == 1, length(unique(P[both, b])) == 1)]
+            if (length(constant) > 0) {
+                message(sprintf("NOTE: the p-values of %s are identical over the %d elements shared by %s and %s: covariance 0 for this pair.",
+                                paste(caller[constant], collapse = " and "), n_both, caller[a], caller[b]))
+                next
+            }
+            cv[a, b] <- cv[b, a] <- EmpiricalBrownsMethod:::calculateCovariances(rbind(P[both, a], P[both, b]))[1, 2]
+        }
+    }
     ebm_p[multi] <- vapply(which(multi), function(r) {
         k <- which(!is.na(P[r, ]))
+        if (any(unknown[k, k])) return(NA_real_)
         EmpiricalBrownsMethod:::combinePValues(cv[k, k, drop = FALSE], P[r, k])
     }, 0)
+    if (length(no_estimate) > 0) {
+        msg <- paste0("Empirical Brown's method cannot estimate the dependence between ", paste(no_estimate, collapse = "; "),
+                      ": at least ", min_shared, " elements tested by both callers are needed. Use --method acat (the pipeline's ",
+                      "--combination_method acat), which needs no covariance estimate, or combine fewer callers (--consensus_callers).")
+        if (opt[["method"]] == "ebm") stop(msg, call. = FALSE)
+        message("WARNING: ", msg, " ebm_p and ebm_q are NA for ", sum(is.na(ebm_p)), " element(s).")
+        cv <- NULL
+    }
 }
 
 # --- ACAT (authors' package; p == 1 removed) ---------------------------------------------
@@ -104,8 +141,7 @@ norm_rank <- function(p) {
     r[k] <- rank(p[k], ties.method = "average") / sum(k)
     r
 }
-R <- apply(P, 2, norm_rank)
-if (is.null(dim(R))) R <- matrix(R, ncol = 1)
+R <- matrix(apply(P, 2, norm_rank), nrow = nrow(P), ncol = ncol(P))   # apply() drops the dimensions of a one-row or one-caller table
 rra_score <- apply(R, 1, function(r) rhoScores(r[!is.na(r)]))
 
 # --- BH, votes, selection ----------------------------------------------------------------

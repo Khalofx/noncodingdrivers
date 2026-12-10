@@ -143,7 +143,7 @@ nextflow_process {
         }
     }
 
-    // Opt-in: the third caller is combined (EBM covariance over the elements all three tested)
+    // Opt-in: the third caller is combined (here all three callers tested the same four elements)
     test("matched table - three combined callers") {
 
         when {
@@ -174,6 +174,124 @@ nextflow_process {
                 { assert evals[ecols.indexOf('callers')] == 'p_activedriverwgs,p_oncodriveclustl,p_oncodrivefml' },
                 { assert evals[ecols.indexOf('complete_elements')] == '4' },
                 { assert support == [ 'promoter_ENSR00000746745': 'some_callers', 'el2': 'all_callers', 'el3': 'no_caller', 'el4': 'no_caller', 'el5': 'some_callers' ] }
+            )
+        }
+    }
+
+    // The covariance of two callers comes from the elements both tested: el5, which the third caller
+    // did not test, keeps the combined p-value it has in the two-caller table (matched_test.tsv)
+    test("matched table - three combined callers, the third on part of the elements") {
+
+        when {
+            params {
+                combine_callers = 'activedriverwgs,oncodrivefml,oncodriveclustl'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/combinepvalues/matched_test_clustl_partial.tsv", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            def lines = path(process.out.consensus[0][1]).readLines()
+            def cols  = lines[0].tokenize('\t')
+            def rows  = lines.drop(1).collect { line -> line.split('\t', -1) as List }
+            def cell  = { id, name -> rows.find { r -> r[cols.indexOf('element_id')] == id }[cols.indexOf(name)] }
+            assert process.success
+            assertAll(
+                { assert cell('el5', 'n_tested_callers') == '2' },
+                { assert cell('el5', 'ebm_p') == '7.68925734965514e-05' },
+                { assert cell('el4', 'ebm_p') == '0.9' },
+                { assert cell('el2', 'n_tested_callers') == '3' }
+            )
+        }
+    }
+
+    // Two callers that tested fewer than three elements in common have no covariance estimate:
+    // EBM stops and names the pair (before, it wrote the first caller's p-value without a warning)
+    test("one element tested by two callers - ebm stops") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/combinepvalues/matched_test_one_element.tsv", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert (process.stdout + process.stderr).any { line -> line.contains('cannot estimate the dependence between activedriverwgs and oncodrivefml (1 tested by both)') } }
+            )
+        }
+    }
+
+    // The same table with ACAT selected: one row, ebm_p NA, RRA defined for a one-row table
+    test("one element tested by two callers - acat") {
+
+        when {
+            params {
+                combine_method = 'acat'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/combinepvalues/matched_test_one_element.tsv", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            def lines = path(process.out.consensus[0][1]).readLines()
+            def cols  = lines[0].tokenize('\t')
+            def row   = lines[1].split('\t', -1) as List
+            def cell  = { name -> row[cols.indexOf(name)] }
+            assert process.success
+            assertAll(
+                { assert lines.size() == 2 },
+                { assert cell('ebm_p') == 'NA' && cell('ebm_q') == 'NA' },
+                { assert cell('combination_method') == 'acat' },
+                { assert cell('consensus_q') == cell('acat_q') && cell('acat_q') != 'NA' },
+                { assert cell('rra_score') != 'NA' },
+                { assert process.out.ebm_parameters.size() == 0 }
+            )
+        }
+    }
+
+    // A caller whose p-values are identical over the shared elements has covariance 0 with the
+    // other caller (before, ecdf() stopped the run)
+    test("matched table - one caller with constant p-values") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/combinepvalues/matched_test_constant.tsv", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            def ebm   = path(process.out.ebm_parameters[0][1]).readLines()
+            def ecols = ebm[0].tokenize('\t')
+            def evals = ebm[1].tokenize('\t')
+            assert process.success
+            assertAll(
+                { assert path(process.out.consensus[0][1]).readLines().size() == 6 },
+                { assert evals[ecols.indexOf('cov_offdiag_sum')] == '0' },
+                { assert evals[ecols.indexOf('brown_c')] == '1' }
             )
         }
     }

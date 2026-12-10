@@ -337,3 +337,15 @@ def test_colliding_caller_names_are_a_hard_error(tmp_path):
                    extra=["--caller-table", str(a_), "--caller-table", str(b_)])
     assert proc.returncode != 0
     assert "same name" in proc.stderr
+
+
+def test_q_of_exactly_zero_is_significant(tmp_path):
+    rows = [
+        {"element_id": "e1", "consensus_q": 0, "vote_count": 1, "n_tested_callers": 1},
+        {"element_id": "e2", "consensus_q": "0.0", "vote_count": 1, "n_tested_callers": 1},
+        {"element_id": "e3", "consensus_q": 0.5, "vote_count": 0, "n_tested_callers": 1},
+        {"element_id": "e4", "consensus_q": "NA", "vote_count": 0, "n_tested_callers": 1},
+    ]
+    proc, files = _run(tmp_path, _consensus(tmp_path, rows))
+    assert proc.returncode == 0, proc.stderr
+    assert _val(_sec(files, "overview"), "significant") == "2"   # the two q = 0 rows; NA is not significant

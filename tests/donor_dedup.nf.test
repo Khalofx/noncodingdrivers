@@ -13,6 +13,9 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 input  = "${projectDir}/tests/data/samplesheets/samplesheet_donor.csv"
                 fasta  = 'https://raw.githubusercontent.com/Khalofx/noncodingdrivers-test-datasets/main/data/synthetic_tert/harmonisation/GRCh38.chr5_1-1400000.fa'
+                // Two donors: the callers test one element in common, too few for the EBM covariance
+                // (COMBINEPVALUES stops and names the pair), so this cohort is combined with ACAT
+                combination_method = 'acat'
             }
         }
 

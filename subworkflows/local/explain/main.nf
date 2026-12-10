@@ -127,8 +127,8 @@ workflow EXPLAIN {
 
     //
     // 5. Ensembl VEP on candidate mutations only (opt-in): default-format input of the distinct
-    //    variants, tab output with the v0.1 field list. --regulatory is never used: the element
-    //    catalogue (Regulatory Build 110) is the only regulatory build.
+    //    variants, tab output with the v0.1 field list. --regulatory is never used: regulatory
+    //    elements come from the element catalogue only.
     //
     if (options.vep) {
         VEP_INPUT(ch_candidates.map { meta, tsv -> [ meta, tsv, 'txt' ] }, awk_dir.resolve('vep_input.awk'), false)

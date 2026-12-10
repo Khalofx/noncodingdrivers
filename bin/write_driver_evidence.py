@@ -8,7 +8,8 @@ native_or_lifted is the cohort's coordinate provenance (--coordinates) for every
 its mutations, and native for items computed from the GRCh38 resources alone (callable_fraction).
 
 Elements written (--scope): nominal = any caller or combination p < 0.01 or consensus_q < 0.25
-(the entry rule of the lowest downstream tier); all = every element of the consensus table.
+(the entry rule of the lowest downstream tier; < --fdr when --fdr is above 0.25, so every
+significant element is written); all = every element of the consensus table.
 Statuses: significant | not_significant (consensus_q and caller q against --fdr), observed,
 not_tested (NA p), flagged | not_flagged (mask fractions above --mask-fraction, germline share
 above it), pass | fail | not_applied (post-filters), the null-calibration band status, and
@@ -236,7 +237,7 @@ def main():
     pcols = [c for c in cons.columns if c in caller_items[0::2] or c in ("ebm_p", "acat_p")]
     minp = cons[pcols].apply(pd.to_numeric, errors="coerce").min(axis=1)
     cq = pd.to_numeric(cons["consensus_q"], errors="coerce")
-    keep = (minp < 0.01) | (cq < 0.25) if args.scope == "nominal" else pd.Series(True, index=cons.index)
+    keep = (minp < 0.01) | (cq < max(0.25, args.fdr)) if args.scope == "nominal" else pd.Series(True, index=cons.index)
     cons = cons[keep]
     ids = cons["element_id"]
     ef = pd.read_csv(args.element_flags, sep="\t", dtype={"element_id": str}).set_index("element_id") if args.element_flags else None

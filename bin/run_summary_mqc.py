@@ -144,7 +144,9 @@ def main():
     # ---------------- 1. run overview ----------------------------------------
     n_total = len(rows)
     has_q = any(fnum(r, "consensus_q") is not None for r in rows)
-    sig = [r for r in rows if (fnum(r, "consensus_q") or 1.0) < a.fdr] if has_q else []
+    # "q is not None", not "q or 1.0": a q of exactly 0 is significant
+    qs = [(r, fnum(r, "consensus_q")) for r in rows]
+    sig = [r for r, q in qs if q is not None and q < a.fdr] if has_q else []
     methods = sorted({r.get("combination_method", "") for r in rows} - {""})
     method = methods[0] if len(methods) == 1 else "unknown"
     votes = [fnum(r, "vote_count") for r in rows]

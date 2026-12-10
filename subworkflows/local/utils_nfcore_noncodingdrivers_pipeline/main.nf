@@ -343,6 +343,10 @@ def validateDriverParameters(refs) {
         error("--run_oncodrivefml needs --oncodrivefml_score: a bgzip-compressed, tabix-indexed functional-impact score track " +
               "(CADD GRCh38 v1.7 whole-genome SNVs, free for non-commercial use) with its .tbi beside it.")
     }
+    if ((params.run_oncodrivefml || params.run_oncodriveclustl) && !refs.oncodrivefml_genome) {
+        error("ONCODRIVEFML_GENOME_MISSING: OncodriveFML and OncodriveCLUSTL read the bgdata hg38 genome offline: set --oncodrivefml_genome " +
+              "(the genome directory, or a .tar.gz of it) or --reference_base for the datasheet assets/references/${params.genome}.yml.")
+    }
     if (params.run_mutenricher && !params.mutenricher_mappable_regions) {
         error("--run_mutenricher needs --mutenricher_mappable_regions: a GRCh38 callable/mappable regions BED, " +
               "BGZF-compressed and tabix-indexed (.tbi beside it).")

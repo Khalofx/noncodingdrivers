@@ -200,6 +200,26 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
 
 ### `Fixed`
 
+- P-value combination (`bin/combine_pvalues.R`): the EBM covariance of each pair of combined callers
+  is estimated from the elements both tested. Before, it came only from the elements tested by
+  every combined caller, so a caller that tests few elements (OncodriveCLUSTL when it is named in
+  `--consensus_callers`) changed the combined p-value of elements it did not test, and with one or
+  two such elements `ebm_p` was the first caller's p-value without a warning. Two combined callers
+  with one or two elements in common now stop `--combination_method ebm` with a message (`acat`
+  writes `ebm_p` NA). A caller with identical p-values no longer stops the combination (covariance
+  0 for its pairs), and a table with one tested element no longer stops in the rank aggregation.
+  Results with the default callers are unchanged.
+- MultiQC overview: an element with a consensus q of exactly 0 is counted as significant.
+- `--run_oncodrivefml` or `--run_oncodriveclustl` without the bgdata genome (`--oncodrivefml_genome`
+  or `--reference_base`) stops the run before any task (`ONCODRIVEFML_GENOME_MISSING`).
+- OncodriveCLUSTL prefilter: contig names are compared without a leading `chr`, so a catalogue named
+  `1, 2, ...` is tested (before, no element was kept).
+- Evidence table, scope `nominal`: every element below `--fdr_threshold` is written when the
+  threshold is above 0.25.
+- A cohort with fewer caller tables than callers stops the run (`CALLER_TABLE_MISSING`) instead of
+  being dropped from the consensus.
+- Samplesheet message for `assembly`: GRCh37/hg19 rows are accepted with `--allow_hg19_liftover`.
+
 - `benchmarks/validate_liver_hcc.py --layer full` reads `candidates/<cohort>.candidates.tsv`, the
   current name of the candidate table.
 - ActiveDriverWGS element boundaries: the module passes BED start + 1 (ActiveDriverWGS reads closed

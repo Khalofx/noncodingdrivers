@@ -63,8 +63,17 @@ workflow DRIVER_DISCOVERY {
 
     // Outer join of every caller's table with the element coordinates on element_id. Tables are
     // ordered by file name so the joined column order does not depend on which caller finished first.
+    // remainder: true emits a cohort with fewer tables than callers at the end, where it stops the
+    // run (without it groupTuple drops the cohort silently).
+    def n_harmonised = harmonised_callers.size()
     def ch_to_join = HARMONIZECALLS.out.harmonized
-        .groupTuple(size: harmonised_callers.size())
+        .groupTuple(size: n_harmonised, remainder: true)
+        .map { meta, calls ->
+            if (calls.size() != n_harmonised) {
+                error("CALLER_TABLE_MISSING: cohort ${meta.id} has ${calls.size()} harmonised caller table(s), expected ${n_harmonised} (${harmonised_callers.join(', ')}).")
+            }
+            [ meta, calls ]
+        }
         .combine(ch_coords)
         .map { meta, calls, _meta2, coords -> [ meta, calls.sort { f -> f.name } + [ coords ] ] }
     ANCHOR_JOIN(ch_to_join)

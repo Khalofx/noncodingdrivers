@@ -9,7 +9,9 @@ the analysed elements and their results do not change (docs/validation.md).
 An SNV at 1-based position p lies in a BED row [start, end) when start < p <= end (bedtools
 intersect -c of the SNV as the BED point [p - 1, p)); every SNV row counts, so recurrent positions
 count once per sample, as OncodriveCLUSTL counts them. Rows with a non-numeric start or end count
-no SNV (the regions adapter of the module skips them).
+no SNV (the regions adapter of the module skips them). Contig names are compared without a leading
+"chr", as the module's other adapters compare them, so a catalogue named 1, 2, ... is counted too;
+the rows are written as given.
 """
 import argparse
 import sys
@@ -18,13 +20,18 @@ import numpy as np
 import pandas as pd
 
 
+def contig(name):
+    """Contig name without a leading 'chr'."""
+    return name[3:] if name.startswith("chr") else name
+
+
 def snv_positions(path):
-    """Sorted 1-based SNV positions per contig of the canonical table (vtype SNP)."""
+    """Sorted 1-based SNV positions per contig (no leading 'chr') of the canonical table (vtype SNP)."""
     m = pd.read_csv(path, sep="\t", usecols=["chrom", "pos", "vtype"], dtype={"chrom": str, "vtype": str},
                     keep_default_na=False)
     m = m[m["vtype"] == "SNP"]
     pos = pd.to_numeric(m["pos"], errors="raise").astype(np.int64)
-    return {c: np.sort(g.to_numpy()) for c, g in pos.groupby(m["chrom"].to_numpy())}
+    return {c: np.sort(g.to_numpy()) for c, g in pos.groupby(m["chrom"].map(contig).to_numpy())}
 
 
 def read_bed(path):
@@ -52,7 +59,7 @@ def main(argv=None):
     by_chrom = {}
     for i, r in enumerate(rows):
         if r[1].isdigit() and r[2].isdigit():
-            by_chrom.setdefault(r[0], []).append(i)
+            by_chrom.setdefault(contig(r[0]), []).append(i)
     for chrom, idx in by_chrom.items():
         p = pos.get(chrom)
         if p is None:
