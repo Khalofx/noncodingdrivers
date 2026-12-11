@@ -420,6 +420,20 @@
                     "description": "ActiveDriverWGS's own hypermutator cut in mutations per Mb (x 3,000 = mutations per sample). Not set: off, because the cohort filter (--hypermutator_filter) has already been applied.",
                     "help_text": "The package default (30, i.e. more than 90,000 mutations) re-filtered the already filtered cohort; set 30 to reproduce runs before this option existed."
                 },
+                "test_indels": {
+                    "type": "boolean",
+                    "fa_icon": "fas fa-arrows-left-right",
+                    "description": "ActiveDriverWGS and OncodriveFML also test insertions and deletions.",
+                    "help_text": "Off by default: the callers test SNVs only, as in the validated runs. When on, insertions and deletions of at most --indel_max_size bases are passed to ActiveDriverWGS (which counts a deletion in every element it overlaps) and to OncodriveFML (which assigns an indel by its first base and scores it with the substitution scores at its position). OncodriveCLUSTL and MutEnricher keep testing SNVs only, multi-base substitutions are not tested, and the null simulation moves SNVs only. See docs/usage.md."
+                },
+                "indel_max_size": {
+                    "type": "integer",
+                    "default": 20,
+                    "minimum": 1,
+                    "fa_icon": "fas fa-ruler-horizontal",
+                    "description": "Longest insertion or deletion, in bases, passed to the callers with --test_indels.",
+                    "help_text": "One limit for both callers (20 is OncodriveFML's own default). Longer indels stay in the cohort mutation table and are counted in n_rows_not_tested of the element flags."
+                },
                 "run_oncodriveclustl": {
                     "type": "boolean",
                     "fa_icon": "fas fa-play",

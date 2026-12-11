@@ -3,6 +3,7 @@ nextflow_process {
     name "Test Process ONCODRIVEFML"
     script "../main.nf"
     process "ONCODRIVEFML"
+    config "./nextflow.config"
 
     tag "modules"
     tag "modules_local"
@@ -84,6 +85,90 @@ nextflow_process {
                 { assert snapshot(
                     process.out.findAll { key, val -> key.startsWith('versions') }
                 ).match() }
+            )
+        }
+    }
+
+    // --test_indels on mutations_indels.tsv (tests/data/activedriverwgs): in elem_C three deletions and
+    // two insertions of at most 3 bases and a 25-base deletion above --indel_max_size 20. The module
+    // sets the [[indels]] block of the configuration (the committed one has include = False), so
+    // OncodriveFML counts the five short indels and drops the long deletion.
+    test("homo_sapiens - mutations_indels.tsv - elements.bed - cadd_subset - test_indels") {
+
+        when {
+            params {
+                test_indels = true
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/activedriverwgs/mutations_indels.tsv", checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'elements', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/activedriverwgs/elements.bed", checkIfExists: true)
+                ]
+                input[2] = [
+                    [ id:'cadd_subset' ],
+                    file("${projectDir}/tests/data/oncodrivefml/cadd_subset.tsv.gz", checkIfExists: true),
+                    file("${projectDir}/tests/data/oncodrivefml/cadd_subset.tsv.gz.tbi", checkIfExists: true)
+                ]
+                input[3] = file("${projectDir}/tests/data/oncodrivefml/oncodrivefml_test.conf", checkIfExists: true)
+                input[4] = file("${projectDir}/tests/data/oncodrivefml/genome_hg38_chr5_head", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            def lines  = path(process.out.results[0][1]).readLines()
+            def header = lines[0].tokenize('\t')
+            def elem_c = lines.find { line -> line.startsWith('elem_C\t') }.split('\t', -1)
+            assert process.success
+            assertAll(
+                { assert elem_c[header.indexOf('MUTS')] == '6' },
+                { assert elem_c[header.indexOf('SNP')] == '1' },
+                { assert elem_c[header.indexOf('INDELS')] == '5' },
+                { assert snapshot(
+                    process.out.findAll { key, val -> key.startsWith('versions') }
+                ).match() }
+            )
+        }
+    }
+
+    // The same table without --test_indels: no indel row reaches OncodriveFML.
+    test("homo_sapiens - mutations_indels.tsv - elements.bed - cadd_subset - indels not tested by default") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/activedriverwgs/mutations_indels.tsv", checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'elements', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/activedriverwgs/elements.bed", checkIfExists: true)
+                ]
+                input[2] = [
+                    [ id:'cadd_subset' ],
+                    file("${projectDir}/tests/data/oncodrivefml/cadd_subset.tsv.gz", checkIfExists: true),
+                    file("${projectDir}/tests/data/oncodrivefml/cadd_subset.tsv.gz.tbi", checkIfExists: true)
+                ]
+                input[3] = file("${projectDir}/tests/data/oncodrivefml/oncodrivefml_test.conf", checkIfExists: true)
+                input[4] = file("${projectDir}/tests/data/oncodrivefml/genome_hg38_chr5_head", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            def lines  = path(process.out.results[0][1]).readLines()
+            def header = lines[0].tokenize('\t')
+            def elem_c = lines.find { line -> line.startsWith('elem_C\t') }.split('\t', -1)
+            assert process.success
+            assertAll(
+                { assert elem_c[header.indexOf('MUTS')] == '1' },
+                { assert elem_c[header.indexOf('INDELS')] == '0' }
             )
         }
     }

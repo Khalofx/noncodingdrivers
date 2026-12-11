@@ -137,10 +137,11 @@ ESAD-UK, 8 of 98 MALY-DE, 2 of 116 PRAD-CA and none of 95 CLLE-ES; a plain 10,00
 The validated configuration combines ActiveDriverWGS and OncodriveFML (the default
 `--consensus_callers`). OncodriveFML is opt-in, so a run with the defaults is a one-caller analysis whose
 consensus rests on ActiveDriverWGS alone; enable OncodriveFML (below) to reproduce the validated
-configuration. In this release both callers test SNVs only.
+configuration. By default both callers test SNVs only; `--test_indels` adds insertions and
+deletions (see [Insertions and deletions](#insertions-and-deletions) below).
 
-- **ActiveDriverWGS** (`--run_activedriverwgs`, default `true`): SNVs only, against a +/- 50 kb
-  background with trinucleotide context. Elements are run in shards of `--adwgs_shard_size` (5,000)
+- **ActiveDriverWGS** (`--run_activedriverwgs`, default `true`): SNVs (and indels with
+  `--test_indels`), against a +/- 50 kb background with trinucleotide context. Elements are run in shards of `--adwgs_shard_size` (5,000)
   and the FDR is recomputed over all shards.
 - **OncodriveFML** (`--run_oncodrivefml`, default `false`): functional-impact bias of the element's
   mutations, scored with CADD v1.7 (`--oncodrivefml_score`, bgzipped with a `.tbi`). OncodriveFML
@@ -162,7 +163,8 @@ configuration. In this release both callers test SNVs only.
   `--oncodrivefml_conf` names another) simulates with the cohort's trinucleotide signature
   (`[signature] method = 'complement'`, normalised to whole-genome trinucleotide counts), the
   setting chosen by the null-calibration experiment in `docs/validation.md`. A configuration given
-  with `--oncodrivefml_conf` is used as written, its `[signature]` section included.
+  with `--oncodrivefml_conf` is used as written, its `[signature]` section included (with
+  `--test_indels` its `[[indels]]` block is set by the pipeline).
 
 - **OncodriveCLUSTL** (`--run_oncodriveclustl`, default `false`): positional clustering of an
   element's SNVs against a local, trinucleotide-matched simulation (OncodriveCLUSTL 1.2.0,
@@ -198,6 +200,32 @@ callers), `one_caller` or `no_caller`. The combination can make an element signi
 very small p-value, so a consensus element with `one_caller` rests on a single caller and deserves
 a closer look before it is interpreted. The column is descriptive: it changes no q-value and no
 call.
+
+### Insertions and deletions
+
+`--test_indels` (default `false`) passes insertions and deletions to ActiveDriverWGS and
+OncodriveFML in addition to SNVs. It is off by default because the validated runs
+(`docs/validation.md`) tested SNVs only and the indel tests have not been calibrated on null data
+yet: the null simulation (`--run_null_calibration`) moves SNVs only.
+
+- **Which rows.** `INS` and `DEL` rows of the cohort table with at most `--indel_max_size` (20) bases,
+  for both callers. Longer indels and multi-base substitutions (`DNP`, `TNP`, `ONP`, `COMPLEX`) are not
+  tested by any caller; they stay in the cohort table and in the candidate tables.
+- **ActiveDriverWGS** receives a deletion with its deleted span and counts it in every element the
+  span overlaps; an insertion is placed on the base before it. The package counts one mutation per
+  patient and element.
+- **OncodriveFML** assigns an indel to the element that holds its first deleted base (or the base
+  before an insertion), so a deletion that starts outside an element and reaches into it is counted
+  by ActiveDriverWGS only. The module sets the `[[indels]]` block of the configuration (also of one
+  given with `--oncodrivefml_conf`): `include = True`, `max_size` = `--indel_max_size`,
+  `method = 'max'`, `max_consecutive = 7`. OncodriveFML scores an indel with the highest
+  substitution score over its length (an insertion from the base before it), compares it with the
+  substitution scores of the element, and drops indels inside a run of seven or more repeats.
+- **Not changed.** OncodriveCLUSTL (substitutions only by design), MutEnricher (`--snps-only`), the
+  SBS96 matrix, motifbreakR and the AlphaGenome AVI scores use SNVs only.
+- **Support counts.** `n_mutations`, `n_patients` and `max_sample_fraction` of the element flags and
+  the post-filter count the rows of the classes the callers test in that run (SNVs; indels within
+  the limit with `--test_indels`); the element's other rows are counted in `n_rows_not_tested`.
 
 ### Combined and alongside callers
 
