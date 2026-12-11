@@ -60,8 +60,12 @@ nextflow_workflow {
                 { assert vf.find { r -> r.chrom == 'chrM' }.subMap([ 'gnomad_filter', 'germline_pop_common', 'in_blacklist_v2' ]) == [ gnomad_filter: 'NA', germline_pop_common: 'NA', in_blacklist_v2: 'false' ] },   // contig absent from the FASTA window
                 { assert vf.every { r -> r.umap_unique_fraction ==~ /[01](\.\d+)?/ } },
                 { assert ef.size() == 5 },                                                      // every element, with or without mutations
-                { assert el('elem_tel').subMap([ 'n_mutations', 'n_patients', 'frac_in_blacklist_v2', 'frac_in_low_mappability', 'frac_germline_pop_common', 'callable_fraction' ]) ==
-                    [ n_mutations: '3', n_patients: '3', frac_in_blacklist_v2: '1', frac_in_low_mappability: '1', frac_germline_pop_common: '0.333333', callable_fraction: '0' ] },
+                // support counts the classes the callers test (SNVs by default): the deletion of P3 in elem_tel and
+                // the insertion in elem_ins are in n_rows_not_tested; the mask fractions describe all rows
+                { assert el('elem_tel').subMap([ 'n_mutations', 'n_patients', 'n_rows_not_tested', 'frac_in_blacklist_v2', 'frac_in_low_mappability', 'frac_germline_pop_common', 'callable_fraction' ]) ==
+                    [ n_mutations: '2', n_patients: '2', n_rows_not_tested: '1', frac_in_blacklist_v2: '1', frac_in_low_mappability: '1', frac_germline_pop_common: '0.333333', callable_fraction: '0' ] },
+                { assert el('elem_ins').subMap([ 'n_mutations', 'n_patients', 'max_sample_fraction', 'n_rows_not_tested' ]) ==
+                    [ n_mutations: '0', n_patients: '0', max_sample_fraction: 'NA', n_rows_not_tested: '1' ] },
                 { assert el('elem_common').subMap([ 'n_mutations', 'n_patients', 'max_sample_fraction', 'frac_germline_pop_common' ]) ==
                     [ n_mutations: '2', n_patients: '2', max_sample_fraction: '0.5', frac_germline_pop_common: '1' ] },
                 { assert el('elem_empty').subMap([ 'n_mutations', 'max_sample_fraction', 'element_bp' ]) == [ n_mutations: '0', max_sample_fraction: 'NA', element_bp: '500' ] },
@@ -103,6 +107,46 @@ nextflow_workflow {
                 { assert vf.find { r -> r.pos == '10433' }.in_blacklist_v2 == 'true' },
                 { assert ef.find { r -> r.element_id == 'elem_tel' }.frac_germline_pop_common == 'NA' },
                 { assert workflow.trace.tasks()*.name.every { n -> !(n =~ /GNOMAD_ANNO|SITES_VCF|ANCHOR_BASES/) } }
+            )
+        }
+    }
+
+    test("masks only - support counts with --test_indels") {
+
+        when {
+            params {
+                test_indels = true
+            }
+            workflow {
+                """
+                def d  = "${projectDir}/tests/data/variant_flags"
+                def td = "\${params.pipelines_testdata_base_path}data/synthetic_tert"
+                input[0] = channel.of([ [ id:'indels', cohort:'indels', assembly:'GRCh38' ], file("\${d}/mutations.tsv", checkIfExists: true) ])
+                input[1] = channel.value([ [ id:'elements' ], file("\${d}/elements.bed", checkIfExists: true) ])
+                input[2] = channel.value([ [ id:'masks' ],
+                    file("\${td}/variant_flags/hg38-blacklist.v2.chr5_1-1400000.bed", checkIfExists: true),
+                    file("\${td}/variant_flags/GRCh38_segdups.chr5_1-1400000.bed", checkIfExists: true),
+                    file("\${td}/variant_flags/GRCh38_lowmappabilityall.chr5_1-1400000.bed", checkIfExists: true),
+                    file("\${td}/variant_flags/k100.umap.chr5_1-1400000.bed", checkIfExists: true) ])
+                input[3] = channel.empty()
+                input[4] = channel.empty()
+                input[5] = file("${projectDir}/assets/awk", checkIfExists: true)
+                input[6] = false
+                """
+            }
+        }
+
+        then {
+            def table = { f -> def l = path(f).readLines(); def c = l[0].tokenize('\t'); l.drop(1).collect { r -> [ c, r.split('\t', -1).toList() ].transpose().collectEntries() } }
+            def ef = table(workflow.out.element_flags[0][1])
+            def el = { id -> ef.find { r -> r.element_id == id } }
+            assert workflow.success
+            assertAll(
+                // with --test_indels the deletion and the insertion (1 base each) are support
+                { assert el('elem_tel').subMap([ 'n_mutations', 'n_patients', 'n_rows_not_tested' ]) == [ n_mutations: '3', n_patients: '3', n_rows_not_tested: '0' ] },
+                { assert el('elem_ins').subMap([ 'n_mutations', 'n_patients', 'max_sample_fraction', 'n_rows_not_tested' ]) ==
+                    [ n_mutations: '1', n_patients: '1', max_sample_fraction: '1', n_rows_not_tested: '0' ] },
+                { assert el('elem_common').subMap([ 'n_mutations', 'n_patients', 'n_rows_not_tested' ]) == [ n_mutations: '2', n_patients: '2', n_rows_not_tested: '0' ] }
             )
         }
     }

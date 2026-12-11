@@ -742,9 +742,11 @@ checks.
   Since C5 the module passes BED start + 1, so ActiveDriverWGS tests the BED interval; the counts above describe the
   validation commit d6346d1.
   OncodriveFML (above) counts exactly the BED interval.
-- **SNVs only.** The module passes SNVs, and OncodriveFML's configuration excludes indels too (`[[indels]] include = False`), so no indel reaches either caller; ActiveDriverWGS itself accepts indels in its own notation. On the
-  README example, SNV-only input moves NOTCH1 from p 0.005 to 1 (its two mutations are indels) and ATM from
-  0.002 to 0.047.
+- **SNVs only in the validated runs.** With the default `--test_indels false` the module passes SNVs, and OncodriveFML's configuration excludes indels too (`[[indels]] include = False`), so no indel reaches either caller. On the
+  ActiveDriverWGS README example (hg19), run with the pipeline's image, all rows reproduce the README p-values (ATM
+  0.002092, MYD88 0.003310, NOTCH1 0.004964), and SNV-only input moves NOTCH1 to p = 1 (its two mutations are
+  deletions) and ATM to 0.047. `--test_indels` passes indels to both callers (`docs/usage.md`); its calibration
+  on null data is not part of the runs reported here.
 
 ## Recorded differences from the baseline
 

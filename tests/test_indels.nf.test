@@ -1,0 +1,42 @@
+nextflow_pipeline {
+
+    name "Test pipeline with --test_indels"
+    script "../main.nf"
+    tag "pipeline"
+    tag "test_indels"
+
+    // The whole pipeline with the indel tests switched on (SYNTH-TERT: its one deletion and its one
+    // two-base substitution lie outside every element, so the element set is that of -profile test).
+    // What the callers do with indels is asserted in the ACTIVEDRIVERWGS and ONCODRIVEFML module tests
+    // and the support counts in the VARIANT_FLAGS subworkflow test; this test covers the parameter
+    // reaching the modules and OncodriveFML accepting the configuration the module writes.
+    test("-profile test --test_indels") {
+
+        when {
+            params {
+                outdir      = "$outputDir"
+                test_indels = true
+            }
+        }
+
+        then {
+            def consensus = path("$outputDir/consensus/SYNTH-TERT.consensus.tsv").readLines()
+            def cols      = consensus[0].tokenize('\t')
+            def rows      = consensus.drop(1).collect { line -> line.split('\t', -1) }
+            def tert      = rows.find { row -> row[cols.indexOf('element_id')] == 'TERT_promoter_fixture' }
+            def flags     = path("$outputDir/variant_flags/SYNTH-TERT.element_flags.tsv").readLines()
+            def fml       = path("$outputDir/callers/oncodrivefml/SYNTH-TERT.oncodrivefml.tsv").readLines()
+            assert workflow.success
+            assertAll(
+                { assert rows.size() == 6 },
+                { assert tert != null && tert[cols.indexOf('is_consensus')] == 'True' && tert[cols.indexOf('consensus_rank')] == '1' },
+                { assert flags[0].tokenize('\t').last() == 'n_rows_not_tested' },
+                { assert fml[0].tokenize('\t').contains('INDELS') && fml.size() > 1 },
+                { assert snapshot(
+                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
+                    removeNextflowVersion("$outputDir/pipeline_info/noncodingdrivers_software_mqc_versions.yml")
+                ).match() }
+            )
+        }
+    }
+}

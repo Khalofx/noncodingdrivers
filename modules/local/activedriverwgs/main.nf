@@ -25,24 +25,41 @@ process ACTIVEDRIVERWGS {
 
     script:
     def args = task.ext.args ?: ''              // --ref-genome hg38 --shard-size N (conf/modules.config)
+    def test_indels    = task.ext.test_indels ? 1 : 0   // --test_indels (conf/modules.config)
+    def indel_max_size = task.ext.indel_max_size ?: 20  // --indel_max_size
     prefix   = task.ext.prefix ?: "${meta.id}"
     """
     Rscript -e "cat(as.character(packageVersion('ActiveDriverWGS')))" > activedriverwgs.version.txt
     Rscript -e "cat(paste(R.version\\\$major, R.version\\\$minor, sep='.'))" > r.version.txt
 
-    # Canonical table -> ActiveDriverWGS input (chr, pos1, pos2, ref, alt, patient), pos1 == pos2.
-    # Only SNVs (single-base ACGT on both sides) on the 24 standard chromosomes are passed: indels
-    # would need the package's '-' notation, and one malformed row fails a whole shard. OncodriveFML's
-    # configuration excludes indels too ([[indels]] include = False), so no caller tests indels.
-    awk 'BEGIN{FS=OFS="\\t"; print "chr","pos1","pos2","ref","alt","patient";
+    # Canonical table -> ActiveDriverWGS input (chr, pos1, pos2, ref, alt, patient) on the 24 standard
+    # chromosomes. SNVs (single-base ACGT on both sides): pos1 == pos2.
+    # With test_indels=1 (--test_indels) also the INS and DEL rows of at most indel_max_size bases, in
+    # the package's '-' notation, which is the notation of the canonical table: a deletion spans its
+    # deleted bases (pos1 = pos, pos2 = pos + length - 1), so the package counts it in every element it
+    # overlaps; an insertion sits on its anchor base (pos1 = pos2 = pos). Indel alleles must be
+    # upper-case ACGT: one malformed row fails a whole shard. Multi-base substitutions (DNP, TNP, ONP,
+    # COMPLEX) are never passed: ActiveDriverWGS would count them as indels.
+    awk -v test_indels=${test_indels} -v indel_max_size=${indel_max_size} \\
+        'BEGIN{FS=OFS="\\t"; print "chr","pos1","pos2","ref","alt","patient";
               for(i=1;i<=22;i++) ok["chr"i]=1; ok["chrX"]=1; ok["chrY"]=1}
          NR==1{for(i=1;i<=NF;i++)c[\$i]=i; next}
          {
            chr=\$c["chrom"]; ref=\$c["ref"]; alt=\$c["alt"];
            if(!(chr in ok)) next;
-           if(ref ~ /^[ACGTacgt]\$/ && alt ~ /^[ACGTacgt]\$/)
-             print chr,\$c["pos"],\$c["pos"],ref,alt,\$c["sample"];
-         }' \\
+           if(ref ~ /^[ACGTacgt]\$/ && alt ~ /^[ACGTacgt]\$/){
+             print chr,\$c["pos"],\$c["pos"],ref,alt,\$c["sample"]; next
+           }
+           if(!test_indels) next;
+           if(\$c["vtype"]=="DEL" && alt=="-" && ref ~ /^[ACGT]+\$/){
+             if(length(ref) > indel_max_size+0){ n_long++; next }
+             print chr,\$c["pos"],\$c["pos"]+length(ref)-1,ref,alt,\$c["sample"]; n_indel++
+           } else if(\$c["vtype"]=="INS" && ref=="-" && alt ~ /^[ACGT]+\$/){
+             if(length(alt) > indel_max_size+0){ n_long++; next }
+             print chr,\$c["pos"],\$c["pos"],ref,alt,\$c["sample"]; n_indel++
+           }
+         }
+         END{ if(test_indels) printf "ADWGS input: %d indel rows passed, %d indel rows longer than %d bases not passed\\n", n_indel, n_long, indel_max_size > "/dev/stderr" }' \\
         ${mutations} > adwgs_input.tsv
 
     # Element catalogue -> (chrom, start, end, id) on the 24 primary chromosomes; rows with

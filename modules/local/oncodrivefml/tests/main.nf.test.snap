@@ -1,4 +1,22 @@
 {
+    "homo_sapiens - mutations_indels.tsv - elements.bed - cadd_subset - test_indels": {
+        "content": [
+            {
+                "versions_oncodrivefml": [
+                    [
+                        "ONCODRIVEFML",
+                        "oncodrivefml",
+                        "2.5.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-10T22:00:05.022675986",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    },
     "homo_sapiens - mutations.tsv - elements.bed - cadd_subset - stub": {
         "content": [
             {

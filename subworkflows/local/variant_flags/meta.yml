@@ -63,7 +63,8 @@ output:
   - element_flags:
       type: file
       description: |
-        One row per element id: support (n_mutations, n_patients, max_sample_fraction), mask fractions, callable_fraction
+        One row per element id: support over the mutation classes the callers test (n_mutations, n_patients,
+        max_sample_fraction), mask fractions, callable_fraction, n_rows_not_tested
         Structure: [ val(meta), path(element_flags.tsv) ]
       pattern: "*.element_flags.tsv"
 authors:

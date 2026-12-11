@@ -378,6 +378,10 @@ def validateDriverParameters(refs) {
         error("NULL_FASTA_MISSING: --run_null_calibration keeps each SNV's trinucleotide, read from the GRCh38 FASTA: set --fasta " +
               "(UCSC names, .fai beside it) or --reference_base.")
     }
+    if (params.run_null_calibration && params.test_indels) {
+        log.warn("NULL_INDELS_NOT_SIMULATED: --run_null_calibration moves SNVs only, so the null replicates hold no indels and say " +
+                 "nothing about the calibration of the indel tests switched on by --test_indels.")
+    }
     if (params.run_sigprofiler && !refs.fasta) {
         error("SIGPROFILER_FASTA_MISSING: --run_sigprofiler counts the SBS96 matrix on the GRCh38 FASTA: set --fasta " +
               "(UCSC names, .fai beside it) or --reference_base.")

@@ -166,6 +166,13 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
   classes, covered fraction and dominant class per element (`ccre/`). Datasheet keys
   `enhancer_gene_dir`, `ccre_v4_bed` (ENCFF420VPZ, MD5 checked at start), `ccre_v4_md5`,
   `ccre_v4_rows`, `ccre_v4_source`, `ccre_celltype_dir`; staging recipe in `docs/references.md`.
+- `--test_indels` (default `false`) and `--indel_max_size` (20): ActiveDriverWGS and OncodriveFML also
+  test insertions and deletions of at most `--indel_max_size` bases. ActiveDriverWGS receives a
+  deletion with its span (overlap rule of the package), OncodriveFML the rows of the cohort table with
+  its `[[indels]]` block set by the module (`include = True`, `method = 'max'`, `max_consecutive = 7`).
+  Off by default: the indel tests are not calibrated on null data yet (the null simulation moves SNVs
+  only; `NULL_INDELS_NOT_SIMULATED` warns when both are set). OncodriveCLUSTL, MutEnricher and the
+  annotation steps keep using SNVs only (`docs/usage.md`, Insertions and deletions).
 
 ### `Changed`
 
@@ -197,6 +204,11 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
   pipeline-owned image `containers/sigprofiler`: no reference download, the task's CPUs, root seed
   `--seed`, COSMIC v3.6. `--sigprofiler_genome`, the nf-core `sigprofiler` module and
   `assets/awk/sigprofiler_input.awk` are removed. New start-up check `SIGPROFILER_FASTA_MISSING`.
+- Element flags and post-filter: `n_mutations`, `n_patients` and `max_sample_fraction` count the rows of
+  the mutation classes the callers test (SNVs; indels with `--test_indels`). Until now they also
+  counted indel and multi-base substitution rows, which no caller tested. The element's other rows
+  are in the new last column `n_rows_not_tested` of `<cohort>.element_flags.tsv`; the mask fractions
+  still describe all the element's rows.
 
 ### `Fixed`
 

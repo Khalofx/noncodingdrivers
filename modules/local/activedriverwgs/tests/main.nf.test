@@ -69,4 +69,71 @@ nextflow_process {
             )
         }
     }
+
+    // --test_indels on mutations_indels.tsv: the fixture plus, in elem_C (chr5:1330001-1330500, one SNV
+    // in D25), three deletions (D01-D03) and two insertions (D04, D05) of at most 3 bases in five
+    // patients without a mutation there, and a 25-base deletion (D06) above --indel_max_size 20.
+    // ActiveDriverWGS counts one mutation per patient: 1 SNV + 5 indels; the long deletion is not passed.
+    test("homo_sapiens - mutations_indels.tsv - elements.bed - test_indels") {
+
+        when {
+            params {
+                test_indels = true
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/activedriverwgs/mutations_indels.tsv", checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'elements', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/activedriverwgs/elements.bed", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            def lines  = path(process.out.results[0][1]).readLines()
+            def header = lines[0].tokenize('\t')
+            def elem_c = lines.find { line -> line.startsWith('elem_C\t') }.split('\t', -1)
+            assert process.success
+            assertAll(
+                { assert elem_c[header.indexOf('element_muts_obs')] == '6' },
+                { assert snapshot(
+                    process.out.findAll { key, val -> key.startsWith('versions') }
+                ).match() }
+            )
+        }
+    }
+
+    // The same table without --test_indels: the indel rows are not passed (1 SNV in elem_C).
+    test("homo_sapiens - mutations_indels.tsv - elements.bed - indels not tested by default") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/activedriverwgs/mutations_indels.tsv", checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'elements', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/activedriverwgs/elements.bed", checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            def lines  = path(process.out.results[0][1]).readLines()
+            def header = lines[0].tokenize('\t')
+            def elem_c = lines.find { line -> line.startsWith('elem_C\t') }.split('\t', -1)
+            assert process.success
+            assertAll(
+                { assert elem_c[header.indexOf('element_muts_obs')] == '1' }
+            )
+        }
+    }
 }
