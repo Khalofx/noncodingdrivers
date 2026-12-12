@@ -56,6 +56,15 @@ output:
           description: One row per SNV x TF (the TF's matrix with the smallest best-allele p) with direction, fold change and the p_below_resolution flag (p = 0 is never floored)
           pattern: "*.motifbreakr.per_tf.tsv"
           ontologies: []
+  not_assessed:
+    - - meta:
+          type: map
+          description: Cohort meta map
+      - "${prefix}.motifbreakr.not_assessed.tsv":
+          type: file
+          description: One row per distinct candidate mutation that was not scanned, with the reason (not_snv or contig_not_in_genome)
+          pattern: "*.motifbreakr.not_assessed.tsv"
+          ontologies: []
   versions_motifbreakr:
     - - "${task.process}":
           type: string

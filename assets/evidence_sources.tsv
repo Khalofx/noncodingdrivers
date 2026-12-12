@@ -49,3 +49,8 @@ re2g_n_distal_targets	count	ENCODE-rE2G: distinct distal (not self-promoter) tar
 re2g_top_distal_target	label	ENCODE-rE2G: distal target gene with the highest score over the requested tissues; status = nearest_gene_status over those tissues	ENCODE-rE2G thresholded predictions; tissues {tissues}	native
 ccre_v4_dominant_class	label	SCREEN Registry V4 agnostic cCREs: class covering most bases of the element's fragments, none without a cCRE (ccre/<cohort>.ccre_v4_summary.tsv)	SCREEN Registry V4 (ENCFF420VPZ); bedtools 2.31.1	native
 ccre_v4_covered_fraction	fraction	SCREEN Registry V4 agnostic cCREs: share of the element's fragment bases covered by a cCRE	SCREEN Registry V4 (ENCFF420VPZ); bedtools 2.31.1	native
+indel_process_n_genes	count	INDELPROCESS: protein-coding or lncRNA genes overlapping the element that are flagged by the per-gene test for localized indel hypermutation (share of 2-5 base indels and indel rate, both q < 0.1; indel_process/<cohort>.indel_process.genes.tsv)	Rheinbay et al. 2020, Supplementary Information section 19; GENCODE GTF of the run	cohort
+indel_process_n_genes_without_element	count	INDELPROCESS: flagged genes overlapping the element that still pass both tests when the element's own indels and bases are left out (a gene-wide excess)	pipeline	cohort
+indel_share_2to5	fraction	INDELPROCESS: share of the element's indels that are 2-5 bases long (threshold = the share over all protein-coding and lncRNA genes of the cohort)	pipeline	cohort
+indel_n_sites	count	INDELPROCESS: distinct indel sites (position and alleles) in the element	pipeline	cohort
+indel_max_patients_per_site	count	INDELPROCESS: patients carrying the element's commonest indel site	pipeline	cohort

@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "indelprocess"
+description: Per-gene test for localized indel hypermutation (share of 2-5 base indels and indel rate, Rheinbay et al. 2020) and per-element indel counts, indel sites and overlap with the flagged genes; tables only
+keywords:
+  - indel
+  - mutational process
+  - noncoding
+tools:
+  - "indel_process.py":
+      description: "Pipeline-owned script (bin/indel_process.py)"
+      homepage: "https://github.com/Khalofx/noncodingdrivers"
+      documentation: "https://github.com/Khalofx/noncodingdrivers"
+      tool_dev_url: "https://github.com/Khalofx/noncodingdrivers"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: Cohort meta map
+    - mutations:
+        type: file
+        description: Canonical cohort mutation table (sample, chrom, pos, ref, alt, vtype)
+        pattern: "*.tsv"
+        ontologies: []
+    - consensus:
+        type: file
+        description: Consensus table of COMBINEPVALUES; its element_id column names the elements written
+        pattern: "*.consensus.tsv"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: Element catalogue meta map
+    - elements:
+        type: file
+        description: Element catalogue, headerless BED (chrom, start, end, id)
+        pattern: "*.bed"
+        ontologies: []
+  - gtf:
+      type: file
+      description: GENCODE GTF (plain or gzip) with gene records
+      pattern: "*.{gtf,gtf.gz}"
+      ontologies: []
+
+output:
+  genes:
+    - - meta:
+          type: map
+          description: Cohort meta map
+      - "*.indel_process.genes.tsv":
+          type: file
+          description: One row per protein-coding or lncRNA gene with its indel counts, the two binomial tests and the flag
+          pattern: "*.indel_process.genes.tsv"
+          ontologies: []
+  elements:
+    - - meta:
+          type: map
+          description: Cohort meta map
+      - "*.indel_process.element_summary.tsv":
+          type: file
+          description: One row per element of the consensus table with its indel counts, indel sites, flagged genes and status
+          pattern: "*.indel_process.element_summary.tsv"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The name of the tool
+      - "python3 --version | sed 's/Python //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The name of the tool
+      - "python3 --version | sed 's/Python //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+
+authors:
+  - "@Khalofx"
+maintainers:
+  - "@Khalofx"

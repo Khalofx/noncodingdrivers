@@ -1,0 +1,8 @@
+##description: synthetic gene records for the INDELPROCESS tests (chr5 window of the SYNTH-TERT fixture); not real annotation
+chr5	test	gene	100001	200000	.	+	.	gene_id "TESTG0001"; gene_type "protein_coding"; gene_name "GENE_FAR";
+chr5	test	gene	1200001	1260000	.	-	.	gene_id "TESTG0002"; gene_type "protein_coding"; gene_name "GENE_A";
+chr5	test	transcript	1200001	1260000	.	-	.	gene_id "TESTG0002"; gene_type "protein_coding"; gene_name "GENE_A"; transcript_id "TESTT0002";
+chr5	test	gene	1290001	1300000	.	-	.	gene_id "TESTG0003"; gene_type "protein_coding"; gene_name "GENE_T";
+chr5	test	gene	1325001	1340000	.	+	.	gene_id "TESTG0004"; gene_type "lncRNA"; gene_name "GENE_C";
+chr5	test	gene	1325001	1340000	.	+	.	gene_id "TESTG0005"; gene_type "processed_pseudogene"; gene_name "GENE_C_PSEUDO";
+chr5	test	gene	1355001	1390000	.	+	.	gene_id "TESTG0006"; gene_type "protein_coding"; gene_name "GENE_D";

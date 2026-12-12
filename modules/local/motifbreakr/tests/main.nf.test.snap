@@ -24,26 +24,36 @@
                 ],
                 "2": [
                     [
+                        {
+                            "id": "test",
+                            "cohort": "test",
+                            "assembly": "GRCh38"
+                        },
+                        "test.motifbreakr.not_assessed.tsv:md5,67a752f7ac01e8fbc8535be7c0eca094"
+                    ]
+                ],
+                "3": [
+                    [
                         "MOTIFBREAKR",
                         "motifbreakr",
                         "2.24.0"
                     ]
                 ],
-                "3": [
+                "4": [
                     [
                         "MOTIFBREAKR",
                         "universalmotif",
                         "1.28.0"
                     ]
                 ],
-                "4": [
+                "5": [
                     [
                         "MOTIFBREAKR",
                         "bsgenome.hsapiens.ucsc.hg38",
                         "1.4.5"
                     ]
                 ],
-                "5": [
+                "6": [
                     [
                         "MOTIFBREAKR",
                         "r-base",
@@ -58,6 +68,16 @@
                             "assembly": "GRCh38"
                         },
                         "test.motifbreakr.tsv:md5,7b13b7cecfa9b52f03a204f6a1cd2a7b"
+                    ]
+                ],
+                "not_assessed": [
+                    [
+                        {
+                            "id": "test",
+                            "cohort": "test",
+                            "assembly": "GRCh38"
+                        },
+                        "test.motifbreakr.not_assessed.tsv:md5,67a752f7ac01e8fbc8535be7c0eca094"
                     ]
                 ],
                 "per_tf": [
@@ -100,7 +120,36 @@
                 ]
             }
         ],
-        "timestamp": "2026-10-26T09:21:11.420761309",
+        "timestamp": "2026-12-12T09:52:01.141752738",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    },
+    "TERT promoter SNVs and mutations that are not assessed": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "test",
+                        "cohort": "test",
+                        "assembly": "GRCh38"
+                    },
+                    "test.motifbreakr.per_tf.tsv:md5,45a7ecb8dd2416bfdd1dfc12e5fddb53"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "test",
+                        "cohort": "test",
+                        "assembly": "GRCh38"
+                    },
+                    "test.motifbreakr.not_assessed.tsv:md5,936bd7b8de7c99a4d87f445c15576b47"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-12T09:49:00.877770159",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "25.10.4"

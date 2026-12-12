@@ -1,0 +1,132 @@
+{
+    "mutations_indels - synthetic genes - consensus fixture": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "test",
+                            "cohort": "test",
+                            "assembly": "GRCh38"
+                        },
+                        "test.indel_process.genes.tsv:md5,695af8502af1070a6811c93c4440cffd"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "test",
+                            "cohort": "test",
+                            "assembly": "GRCh38"
+                        },
+                        "test.indel_process.element_summary.tsv:md5,211cfa3da7fa2fd5738974352b1a7be7"
+                    ]
+                ],
+                "2": [
+                    [
+                        "INDELPROCESS",
+                        "python",
+                        "3.11.14"
+                    ]
+                ],
+                "elements": [
+                    [
+                        {
+                            "id": "test",
+                            "cohort": "test",
+                            "assembly": "GRCh38"
+                        },
+                        "test.indel_process.element_summary.tsv:md5,211cfa3da7fa2fd5738974352b1a7be7"
+                    ]
+                ],
+                "genes": [
+                    [
+                        {
+                            "id": "test",
+                            "cohort": "test",
+                            "assembly": "GRCh38"
+                        },
+                        "test.indel_process.genes.tsv:md5,695af8502af1070a6811c93c4440cffd"
+                    ]
+                ],
+                "versions_python": [
+                    [
+                        "INDELPROCESS",
+                        "python",
+                        "3.11.14"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-12T09:47:23.209443177",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    },
+    "mutations_indels - synthetic genes - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "test",
+                            "cohort": "test",
+                            "assembly": "GRCh38"
+                        },
+                        "test.indel_process.genes.tsv:md5,2f6c4a9477f39d50724a2ed3dfa34e8a"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "test",
+                            "cohort": "test",
+                            "assembly": "GRCh38"
+                        },
+                        "test.indel_process.element_summary.tsv:md5,b905a4d656177e6f59431b55a19a5bd6"
+                    ]
+                ],
+                "2": [
+                    [
+                        "INDELPROCESS",
+                        "python",
+                        "3.11.14"
+                    ]
+                ],
+                "elements": [
+                    [
+                        {
+                            "id": "test",
+                            "cohort": "test",
+                            "assembly": "GRCh38"
+                        },
+                        "test.indel_process.element_summary.tsv:md5,b905a4d656177e6f59431b55a19a5bd6"
+                    ]
+                ],
+                "genes": [
+                    [
+                        {
+                            "id": "test",
+                            "cohort": "test",
+                            "assembly": "GRCh38"
+                        },
+                        "test.indel_process.genes.tsv:md5,2f6c4a9477f39d50724a2ed3dfa34e8a"
+                    ]
+                ],
+                "versions_python": [
+                    [
+                        "INDELPROCESS",
+                        "python",
+                        "3.11.14"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-12T09:47:27.695793981",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    }
+}

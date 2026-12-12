@@ -16,6 +16,7 @@ process MOTIFBREAKR {
     output:
     tuple val(meta), path("${prefix}.motifbreakr.tsv"),        emit: motifbreakr
     tuple val(meta), path("${prefix}.motifbreakr.per_tf.tsv"), emit: per_tf
+    tuple val(meta), path("${prefix}.motifbreakr.not_assessed.tsv"), emit: not_assessed
     tuple val("${task.process}"), val('motifbreakr'), eval("grep '^motifbreakR' motifbreakr.versions.tsv | cut -f2"), topic: versions, emit: versions_motifbreakr
     tuple val("${task.process}"), val('universalmotif'), eval("grep '^universalmotif' motifbreakr.versions.tsv | cut -f2"), topic: versions, emit: versions_universalmotif
     tuple val("${task.process}"), val('bsgenome.hsapiens.ucsc.hg38'), eval("grep '^BSgenome' motifbreakr.versions.tsv | cut -f2"), topic: versions, emit: versions_bsgenome
@@ -42,6 +43,7 @@ process MOTIFBREAKR {
     """
     printf 'seqnames\\tstart\\tend\\tSNP_id\\tgeneSymbol\\tproviderId\\tRefpvalue\\tAltpvalue\\teffect\\n' > ${prefix}.motifbreakr.tsv
     printf 'chrom\\tpos\\tref\\talt\\tsnp_id\\ttf\\tmotif_id\\tmotif_length\\tref_pvalue\\talt_pvalue\\tbest_pvalue\\tdirection\\tfold_change\\tp_below_resolution\\tn_motifs_for_tf\\tmotifbreakr_effect\\n' > ${prefix}.motifbreakr.per_tf.tsv
+    printf 'variant_id\\tchrom\\tpos\\tref\\talt\\tvtype\\treason\\n' > ${prefix}.motifbreakr.not_assessed.tsv
     printf 'motifbreakR\\t2.24.0\\nuniversalmotif\\t1.28.0\\nBSgenome.Hsapiens.UCSC.hg38\\t1.4.5\\nr-base\\t4.5.3\\n' > motifbreakr.versions.tsv
     """
 }

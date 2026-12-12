@@ -1,0 +1,76 @@
+nextflow_process {
+
+    name "Test Process INDELPROCESS"
+    script "../main.nf"
+    process "INDELPROCESS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "indelprocess"
+
+    // tests/data/activedriverwgs/mutations_indels.tsv: six indels in '-' notation, all in elem_C
+    // (chr5:1330001-1330500): deletions of 2, 3, 1 and 25 bases and insertions of 1 and 2 bases, six
+    // patients. tests/data/indel_process/genes.gtf: synthetic genes; GENE_C (lncRNA) spans elem_C, the
+    // pseudogene on the same span is not a tested gene type. With one gene holding every indel the
+    // cohort share equals its share, so no gene can be flagged; the statistics are in tests/test_indel_process.py.
+    test("mutations_indels - synthetic genes - consensus fixture") {
+
+        when {
+            process {
+                """
+                def d = "${projectDir}/tests/data"
+                input[0] = [ [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                             file("\${d}/activedriverwgs/mutations_indels.tsv", checkIfExists: true),
+                             file("\${d}/indel_process/consensus.tsv", checkIfExists: true) ]
+                input[1] = [ [ id:'elements' ], file("\${d}/activedriverwgs/elements.bed", checkIfExists: true) ]
+                input[2] = file("\${d}/indel_process/genes.gtf", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            def table = { f -> def l = path(f).readLines(); def c = l[0].tokenize('\t'); l.drop(1).collect { r -> [ c, r.split('\t', -1).toList() ].transpose().collectEntries() } }
+            def genes = table(process.out.genes[0][1])
+            def els   = table(process.out.elements[0][1])
+            def gene_c = genes.find { g -> g.gene_name == 'GENE_C' }
+            def elem_c = els.find { e -> e.element_id == 'elem_C' }
+            assert process.success
+            assertAll(
+                { assert genes*.gene_name == [ 'GENE_FAR', 'GENE_A', 'GENE_T', 'GENE_C', 'GENE_D' ] },                 // gene records of the two tested types
+                { assert gene_c.subMap([ 'n_indels', 'n_indels_2to5', 'share_2to5', 'cohort_share_2to5', 'indel_process' ]) ==
+                    [ n_indels: '6', n_indels_2to5: '3', share_2to5: '0.5', cohort_share_2to5: '0.5', indel_process: 'false' ] },
+                { assert genes.findAll { g -> g.gene_name != 'GENE_C' }.every { g -> g.n_indels == '0' && g.p_share == 'NA' && g.p_rate == '1' } },
+                { assert els*.element_id == [ 'TERT_promoter_fixture', 'elem_C', 'elem_A', 'elem_not_in_catalogue' ] },   // the consensus elements, in its order
+                { assert elem_c.subMap([ 'n_indels', 'n_indel_patients', 'n_indel_sites', 'max_patients_per_indel_site', 'n_indels_2to5', 'share_2to5', 'indel_process_status' ]) ==
+                    [ n_indels: '6', n_indel_patients: '6', n_indel_sites: '6', max_patients_per_indel_site: '1', n_indels_2to5: '3', share_2to5: '0.5', indel_process_status: 'not_flagged' ] },
+                { assert els.findAll { e -> e.element_id != 'elem_C' }.every { e -> e.n_indels == '0' && e.share_2to5 == 'NA' && e.indel_process_status == 'not_flagged' } },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+
+    test("mutations_indels - synthetic genes - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                def d = "${projectDir}/tests/data"
+                input[0] = [ [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                             file("\${d}/activedriverwgs/mutations_indels.tsv", checkIfExists: true),
+                             file("\${d}/indel_process/consensus.tsv", checkIfExists: true) ]
+                input[1] = [ [ id:'elements' ], file("\${d}/activedriverwgs/elements.bed", checkIfExists: true) ]
+                input[2] = file("\${d}/indel_process/genes.gtf", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+}
