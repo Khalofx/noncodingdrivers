@@ -1,0 +1,5 @@
+element_id	n_indels	n_indel_patients	n_indel_sites	max_patients_per_indel_site	n_indels_2to5	share_2to5	cohort_share_2to5	indel_process_genes	indel_process_genes_without_element	indel_process_genes_rate_without_element	indel_process_status
+promoter_A	12	10	9	3	9	0.75	0.15	GENE1,GENE2	GENE1	GENE1,GENE2	flagged
+enhancer_B	6	5	1	5	6	1	0.15	GENE3	.	.	flagged_only_with_element
+enhancer_C	0	0	0	0	0	NA	0.15	.	.	.	not_flagged
+CTCF_D	4	4	4	1	1	0.25	0.15	GENE9	GENE9	GENE9	flagged

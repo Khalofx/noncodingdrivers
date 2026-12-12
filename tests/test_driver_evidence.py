@@ -229,3 +229,29 @@ def test_nominal_scope_follows_an_fdr_above_025(tmp_path):
     assert ids(ev) == nominal                 # CTCF_D: consensus_q 0.36, smallest p 0.2
     _, ev = _run(tmp_path, extra=["--fdr", "0.5"], out="fdr05.driver_evidence.tsv")
     assert ids(ev) == nominal | {"CTCF_D"}    # below --fdr, so written
+
+
+def test_indel_process_layer_items(tmp_path):
+    # INDELPROCESS element summary (--test_indels): five items per significant element; statuses flagged / not_flagged
+    extra = ["--indel-process", os.path.join(D, "test.indel_process.element_summary.tsv")]
+    _, ev = _run(tmp_path, extra=extra, out="indel.tsv")
+    rows = list(csv.DictReader(open(ev), delimiter="\t"))
+    errors = list(Draft202012Validator(json.load(open(SCHEMA))).iter_errors(rows))
+    assert not errors, errors[0].message
+    get = lambda e, i: next(r for r in rows if r["element_id"] == e and r["evidence_item"] == i)   # noqa: E731
+    layer = [r for r in rows if r["evidence_item"].startswith("indel_")]
+    assert {r["element_id"] for r in layer} == {"promoter_A", "enhancer_B", "enhancer_C", "promoter_E"}     # CTCF_D is not significant
+    assert len(layer) == 4 * 5
+    assert (get("promoter_A", "indel_process_n_genes")["value"], get("promoter_A", "indel_process_n_genes")["status"]) == ("2", "flagged")
+    assert (get("promoter_A", "indel_process_n_genes_without_element")["value"], get("promoter_A", "indel_process_n_genes_without_element")["status"]) == ("1", "flagged")
+    assert get("enhancer_B", "indel_process_n_genes")["status"] == "flagged"
+    assert (get("enhancer_B", "indel_process_n_genes_without_element")["value"], get("enhancer_B", "indel_process_n_genes_without_element")["status"]) == ("0", "not_flagged")
+    assert (get("enhancer_B", "indel_n_sites")["value"], get("enhancer_B", "indel_max_patients_per_site")["value"]) == ("1", "5")
+    share = get("promoter_A", "indel_share_2to5")
+    assert (share["value"], share["unit"], share["status"], share["threshold"]) == ("0.75", "fraction", "observed", "0.15")
+    assert (get("enhancer_C", "indel_share_2to5")["value"], get("enhancer_C", "indel_share_2to5")["status"]) == ("NA", "not_applied")
+    assert get("enhancer_C", "indel_process_n_genes")["status"] == "not_flagged"
+    assert {r["status"] for r in layer if r["element_id"] == "promoter_E"} == {"not_applied"}                # no row in the table
+    # the layer adds rows only
+    _, off = _run(tmp_path, out="off.tsv")
+    assert [line for line in open(ev) if not line.split("\t")[2].startswith("indel_")] == list(open(off))

@@ -39,4 +39,41 @@ nextflow_pipeline {
             )
         }
     }
+
+    // The same run with a GENCODE-style GTF (tests/data/indel_process/genes.gtf, synthetic genes on
+    // the chr5 window): the indel-process tables are written and the evidence table gains the five
+    // indel items for the significant element. SYNTH-TERT holds one deletion, outside every element
+    // and gene, so no gene is flagged; the statistics are tested in tests/test_indel_process.py.
+    test("-profile test --test_indels --gencode_gtf: indel-process tables") {
+
+        when {
+            params {
+                outdir      = "$outputDir"
+                test_indels = true
+                gencode_gtf = "${projectDir}/tests/data/indel_process/genes.gtf"
+            }
+        }
+
+        then {
+            def table = { f -> def l = path(f).readLines(); def c = l[0].tokenize('\t'); l.drop(1).collect { r -> [ c, r.split('\t', -1).toList() ].transpose().collectEntries() } }
+            def genes    = table("$outputDir/indel_process/SYNTH-TERT.indel_process.genes.tsv")
+            def elements = table("$outputDir/indel_process/SYNTH-TERT.indel_process.element_summary.tsv")
+            def evidence = table("$outputDir/evidence/SYNTH-TERT.driver_evidence.tsv")
+            def consensus = path("$outputDir/consensus/SYNTH-TERT.consensus.tsv").readLines()
+            assert workflow.success
+            assertAll(
+                { assert genes*.gene_name == [ 'GENE_FAR', 'GENE_A', 'GENE_T', 'GENE_C', 'GENE_D' ] },
+                { assert genes.every { g -> g.indel_process == 'false' } },
+                { assert elements.size() == consensus.size() - 1 },
+                { assert elements.every { e -> e.indel_process_status == 'not_flagged' } },
+                { assert evidence.findAll { r -> r.evidence_item.startsWith('indel_') }*.evidence_item.toSet() ==
+                    [ 'indel_process_n_genes', 'indel_process_n_genes_without_element', 'indel_share_2to5', 'indel_n_sites', 'indel_max_patients_per_site' ] as Set },
+                { assert evidence.findAll { r -> r.evidence_item == 'indel_process_n_genes' }.every { r -> r.status == 'not_flagged' && r.element_id == 'TERT_promoter_fixture' } },
+                { assert snapshot(
+                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
+                    removeNextflowVersion("$outputDir/pipeline_info/noncodingdrivers_software_mqc_versions.yml")
+                ).match() }
+            )
+        }
+    }
 }

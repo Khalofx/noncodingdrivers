@@ -79,4 +79,38 @@ nextflow_process {
             )
         }
     }
+
+    // The indel-process layer alone (tests/data/driver_evidence/test.indel_process.element_summary.tsv):
+    // five items per significant element; with those rows removed the table is the one of the first test
+    test("consensus, element flags and the indel-process table - nominal scope") {
+
+        when {
+            process {
+                """
+                def d = "${projectDir}/tests/data/driver_evidence"
+                input[0] = [ [ id:'test', cohort:'test', assembly:'GRCh38' ], file("\${d}/test.consensus.tsv", checkIfExists: true),
+                             file("\${d}/test.element_flags.tsv", checkIfExists: true), [], [], 'native', [],
+                             [ file("\${d}/test.indel_process.element_summary.tsv", checkIfExists: true) ] ]
+                input[1] = file("${projectDir}/assets/evidence_sources.tsv", checkIfExists: true)
+                input[2] = '1.0.0dev'
+                """
+            }
+        }
+
+        then {
+            def lines = path(process.out.evidence[0][1]).readLines()
+            def cols = lines[0].tokenize('\t')
+            def rows = lines.drop(1).collect { r -> [ cols, r.split('\t', -1).toList() ].transpose().collectEntries() }
+            def layer = rows.findAll { r -> r.evidence_item.startsWith('indel_') }
+            assert process.success
+            assertAll(
+                { assert layer*.element_id.toSet() == [ 'promoter_A', 'enhancer_B', 'enhancer_C', 'promoter_E' ] as Set },
+                { assert layer.size() == 4 * 5 },
+                { assert rows.find { r -> r.element_id == 'promoter_A' && r.evidence_item == 'indel_process_n_genes_without_element' }.status == 'flagged' },
+                { assert rows.find { r -> r.element_id == 'enhancer_B' && r.evidence_item == 'indel_process_n_genes_without_element' }.status == 'not_flagged' },
+                { assert (lines.findAll { l -> !l.tokenize('\t')[2].startsWith('indel_') }.join('\n') + '\n').md5() == '11a81e919fad03330521a60d44aa6eed' },
+                { assert snapshot(process.out.evidence).match() }
+            )
+        }
+    }
 }

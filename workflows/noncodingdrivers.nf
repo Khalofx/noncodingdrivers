@@ -24,6 +24,7 @@ include { INPUT_HARMONISATION               } from '../subworkflows/local/input_
 include { VARIANT_FLAGS                     } from '../subworkflows/local/variant_flags'
 include { NULL_CALIBRATION                  } from '../subworkflows/local/null_calibration'
 include { POSTFILTERFLAGS                   } from '../modules/local/postfilterflags'
+include { INDELPROCESS                      } from '../modules/local/indelprocess'
 include { WRITEDRIVEREVIDENCE               } from '../modules/local/writedriverevidence'
 // Context layers last: Nextflow numbers eval() outputs in include order, so a component included
 // earlier would rename the eval outputs, and change the task hashes, of every later process
@@ -405,13 +406,34 @@ workflow NONCODINGDRIVERS {
     }
 
     //
+    // MODULE: indel-process check (D64), with --test_indels and a GENCODE GTF: the per-gene test of
+    // PCAWG for localized indel hypermutation and per-element indel counts. Tables only.
+    //
+    def ch_indel_process = channel.empty()
+    if (params.test_indels) {
+        if (refs.gencode_gtf) {
+            INDELPROCESS(
+                ch_mutations
+                    .map { meta, mutations -> [ meta.id, meta, mutations ] }
+                    .join(DRIVER_DISCOVERY.out.consensus.map { meta, consensus -> [ meta.id, consensus ] })
+                    .map { _id, meta, mutations, consensus -> [ meta, mutations, consensus ] },
+                ch_elements,
+                file(refs.gencode_gtf, checkIfExists: true)
+            )
+            ch_indel_process = INDELPROCESS.out.elements
+        } else {
+            log.warn "INDEL_PROCESS_GTF_MISSING: --test_indels is on but no GENCODE GTF is set (--gencode_gtf, or gtf in the datasheet): the indel-process tables are not written"
+        }
+    }
+
+    //
     // MODULE: long-form evidence table (D33). With a layer on, one set of summary items per
     // significant element from that layer's table (S7A.33); with every layer off the tables list is
     // empty and the table is unchanged. Evidence never filters or re-ranks.
     //
     if (params.run_driver_evidence) {
         def ch_layer_tables = EXPLAIN.out.avi_summary
-            .mix(EXPLAIN.out.opencravat, ch_context_tables, ch_null_fpr)
+            .mix(EXPLAIN.out.opencravat, ch_context_tables, ch_null_fpr, ch_indel_process)
             .map { meta, table -> [ meta.id, table ] }
             .groupTuple()
             .map { id, tables -> [ id, tables.sort { table -> table.name } ] }

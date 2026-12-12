@@ -225,8 +225,30 @@ results with that in mind.
   `method = 'max'`, `max_consecutive = 7`. OncodriveFML scores an indel with the highest
   substitution score over its length (an insertion from the base before it), compares it with the
   substitution scores of the element, and drops indels inside a run of seven or more repeats.
-- **Not changed.** OncodriveCLUSTL (substitutions only by design), MutEnricher (`--snps-only`), the
-  SBS96 matrix, motifbreakR and the AlphaGenome AVI scores use SNVs only.
+- **Steps that do not assess indels.** They say so in their output instead of staying silent:
+
+  | Step                                       | Indels                                                                       |
+  | ------------------------------------------ | ---------------------------------------------------------------------------- |
+  | ActiveDriverWGS, OncodriveFML              | tested with `--test_indels` (up to `--indel_max_size` bases)                 |
+  | OncodriveCLUSTL                            | not assessed (substitutions only by design)                                  |
+  | MutEnricher (QC)                           | not assessed (`--snps-only`)                                                 |
+  | SBS96 matrix, SigProfiler                  | not assessed (single-base substitutions)                                     |
+  | motifbreakR                                | not assessed; listed in `motifbreakr/<cohort>.motifbreakr.not_assessed.tsv`  |
+  | AlphaGenome AVI                            | not assessed; `avi_status` `not_scored_non_snv`, counted in `avi_n_unscored` |
+  | Variant flags, germline lookup, candidates | included (every row of the cohort table)                                     |
+
+- **Indel-process check.** With `--test_indels` and a GENCODE GTF (`--gencode_gtf`, or `gtf` in the
+  datasheet), `indel_process/` holds the per-gene test of PCAWG for localized indel hypermutation
+  (Rheinbay et al. 2020, Supplementary Information section 19): a gene is flagged when both its
+  share of 2-5-base indels and its indel rate are above those of all protein-coding and lncRNA
+  genes (binomial tests, q < 0.1 each). Highly expressed, tissue-specific genes such as ALB in
+  liver are hit by this process, and their elements then look like indel drivers. Each element gets
+  a status: `flagged` when a flagged gene it overlaps is still flagged without the element's own
+  indels (a gene-wide excess), `flagged_only_with_element` when it is not (a focal excess: the gene
+  test alone cannot tell a process from selection there), or `not_flagged`. The table also gives the
+  number of distinct indel sites and the patients at the commonest site: one identical indel in
+  many patients points to a recurrent artefact or a germline variant. The check is a flag: no
+  element is removed or re-ranked.
 - **Support counts.** `n_mutations`, `n_patients` and `max_sample_fraction` of the element flags and
   the post-filter count the rows of the classes the callers test in that run (SNVs; indels within
   the limit with `--test_indels`); the element's other rows are counted in `n_rows_not_tested`.

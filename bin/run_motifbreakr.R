@@ -21,6 +21,9 @@
 #   P.motifbreakr.per_tf.tsv  one row per SNV x TF: the TF's JASPAR matrix with the smallest
 #                             best-allele p (TF names compared case-insensitively: JASPAR
 #                             vertebrates mixes human and mouse symbols)
+#   P.motifbreakr.not_assessed.tsv  one row per distinct candidate mutation that was not scanned,
+#                             with the reason: not_snv (insertion, deletion or multi-base
+#                             substitution: this adapter scans SNVs only) or contig_not_in_genome
 
 usage <- paste("usage: run_motifbreakr.R --candidates <tsv> --motifs <jaspar.pfm> --prefix <name>",
                "[--threshold 1e-4] [--pseudocount 0.8] [--cores 1] [--versions <tsv>]")
@@ -66,6 +69,7 @@ TF_COLS <- c("chrom", "pos", "ref", "alt", "snp_id", "tf", "motif_id", "motif_le
              "n_motifs_for_tf", "motifbreakr_effect")
 empty <- function(cols) as.data.frame(setNames(replicate(length(cols), character(), simplify = FALSE), cols))
 out_raw <- paste0(prefix, ".motifbreakr.tsv"); out_tf <- paste0(prefix, ".motifbreakr.per_tf.tsv")
+out_na <- paste0(prefix, ".motifbreakr.not_assessed.tsv")
 
 # ---- distinct candidate SNVs ------------------------------------------------------------
 cand <- read.delim(candidates, colClasses = "character", check.names = FALSE)
@@ -79,6 +83,10 @@ is_snv <- toupper(var$vtype) == "SNP" & nchar(var$ref) == 1 & nchar(var$alt) == 
   toupper(var$ref) %in% c("A", "C", "G", "T") & toupper(var$alt) %in% c("A", "C", "G", "T")
 on_genome <- var$chrom %in% seqnames(genome)
 snv <- var[is_snv & on_genome, , drop = FALSE]
+skipped <- var[!(is_snv & on_genome), , drop = FALSE]
+write_tsv(data.frame(variant_id = skipped$id, skipped[, need, drop = FALSE],
+                     reason = ifelse(is_snv[!(is_snv & on_genome)], "contig_not_in_genome", "not_snv"),
+                     stringsAsFactors = FALSE), out_na)
 cat(sprintf("distinct candidate mutations: %d; SNVs scanned: %d; not SNVs (not assessed): %d; contig not in genome: %d\n",
             nrow(var), nrow(snv), sum(!is_snv), sum(is_snv & !on_genome)))
 if (nrow(snv)) {
