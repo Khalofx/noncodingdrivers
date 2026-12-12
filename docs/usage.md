@@ -205,8 +205,12 @@ call.
 
 `--test_indels` (default `false`) passes insertions and deletions to ActiveDriverWGS and
 OncodriveFML in addition to SNVs. It is off by default because the validated runs
-(`docs/validation.md`) tested SNVs only and the indel tests have not been calibrated on null data
-yet: the null simulation (`--run_null_calibration`) moves SNVs only.
+(`docs/validation.md`) tested SNVs only. In the calibration of the indel tests (`docs/validation.md`,
+Insertions and deletions) no null element reached q < 0.1 and a planted indel-only driver was
+recovered, but OncodriveFML's p-values were mildly inflated on the elements that hold indels, and in
+a liver cohort most elements gained with indels lie in highly expressed genes with an excess of
+2-5-base indels, which PCAWG attributed to a mutational process and not to selection. Read indel
+results with that in mind.
 
 - **Which rows.** `INS` and `DEL` rows of the cohort table with at most `--indel_max_size` (20) bases,
   for both callers. Longer indels and multi-base substitutions (`DNP`, `TNP`, `ONP`, `COMPLEX`) are not
@@ -226,6 +230,14 @@ yet: the null simulation (`--run_null_calibration`) moves SNVs only.
 - **Support counts.** `n_mutations`, `n_patients` and `max_sample_fraction` of the element flags and
   the post-filter count the rows of the classes the callers test in that run (SNVs; indels within
   the limit with `--test_indels`); the element's other rows are counted in `n_rows_not_tested`.
+- **Null calibration.** With `--run_null_calibration` and `--test_indels` the null copies hold moved
+  indels as well. Each insertion or deletion moves to a random position within +/- `--null_window`
+  bases, in the same patient, whose 5' and 3' neighbouring reference bases equal those of the indel:
+  the Broad simulation of PCAWG (Rheinbay et al. 2020, Supplementary Information section 6). An
+  insertion keeps its sequence; a deletion keeps its length and removes the reference bases at the
+  new position, where it must be left-aligned like the input deletions (a rule added here). This null
+  does not keep an indel inside a repeat of its own sequence, where most real indels lie, so it
+  does not test whether repeat-rich elements give false positives.
 
 ### Combined and alongside callers
 
@@ -313,7 +325,10 @@ None of these options filters a mutation or changes a p- or q-value; they add fi
   `--null_replicates` neutral copies of each cohort (seed `--seed` + replicate), each costing about
   as much as the observed run, and reports the inflation factor of every caller and combination
   against `--null_lambda_band`. OncodriveCLUSTL, which tests only clustered elements, gets a
-  false-positive-rate check per null replicate instead (`null_fpr.tsv`).
+  false-positive-rate check per null replicate instead (`null_fpr.tsv`). The neutral copies hold the
+  SNVs, each moved to the same trinucleotide within +/- `--null_window` bases, and with
+  `--test_indels` the insertions and deletions too (see
+  [Insertions and deletions](#insertions-and-deletions)).
 
 ## Annotation layers
 

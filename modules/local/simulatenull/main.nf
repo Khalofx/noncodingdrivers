@@ -4,7 +4,9 @@ process SIMULATENULL {
 
     // In-house null simulation (D32; off by default, --run_null_calibration): each SNV moves to a
     // random position with the same trinucleotide within +/- 50 kb, in the same patient
-    // (bin/simulate_null.py). No conda directive: the utils image carries python, numpy and pandas.
+    // (bin/simulate_null.py). With --indels (ext.args, set when --test_indels is on) insertions and
+    // deletions move as well, to a position with the same 5' and 3' neighbouring bases (PCAWG Broad
+    // design). No conda directive: the utils image carries python, numpy and pandas.
     // ghcr.io/khalofx/noncodingdrivers-utils:1.0.1 (containers/utils), pinned by digest
     container 'ghcr.io/khalofx/noncodingdrivers-utils@sha256:9c8a5f128d8c64e581c977d58950ac700b6aabf9903e40af77e2e25db6599c6f'
 

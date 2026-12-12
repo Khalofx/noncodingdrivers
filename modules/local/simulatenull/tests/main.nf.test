@@ -3,6 +3,7 @@ nextflow_process {
     name "Test Process SIMULATENULL"
     script "../main.nf"
     process "SIMULATENULL"
+    config "./nextflow.config"
 
     tag "modules"
     tag "modules_local"
@@ -34,6 +35,44 @@ nextflow_process {
                 { assert (rows.size() - 1) == summary.snvs_out.toInteger() },
                 { assert rows.drop(1).every { r -> r.endsWith('\tSNP') && r.split('\t')[1] == 'chr5' } },
                 { assert rows.drop(1).collect { r -> r.tokenize('\t')[0] }.toSet().size() == 30 },          // every donor keeps SNVs
+                { assert snapshot(process.out.mutations, process.out.summary).match() }
+            )
+        }
+    }
+
+    // --indels (set by --test_indels): tests/data/activedriverwgs/mutations_indels.tsv holds, on chr5, three
+    // deletions and two insertions of at most 3 bases and one 25-base deletion in '-' notation; they are
+    // moved by the PCAWG Broad design and stay on chr5. The deletion written as CT>C and the two-base
+    // substitution are not carried. The SNV rows are those of the run without --indels.
+    test("mutations_indels - replicate 1 - seed 2 - indels") {
+
+        when {
+            params {
+                test_indels = true
+            }
+            process {
+                """
+                def td = "\${params.pipelines_testdata_base_path}data/synthetic_tert"
+                input[0] = [ [ id:'indels', cohort:'indels', assembly:'GRCh38' ], file("${projectDir}/tests/data/activedriverwgs/mutations_indels.tsv", checkIfExists: true), 1, 2 ]
+                input[1] = [ [ id:'GRCh38' ], file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa", checkIfExists: true),
+                             file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa.fai", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.mutations[0][2]).readLines().drop(1).collect { r -> r.split('\t', -1) }
+            def summary = path(process.out.summary[0][2]).readLines().drop(1).collectEntries { line -> def f = line.tokenize('\t'); [ f[0], f[1] ] }
+            def indels = rows.findAll { r -> r[5] != 'SNP' }
+            assert process.success
+            assertAll(
+                { assert summary.indels_in == '6' && summary.indels_out == '6' && summary.non_snv_not_carried == '2' },
+                { assert summary.indel_ref_mismatch_dropped == '0' && summary.indel_context_undefined_dropped == '0' },
+                { assert indels.size() == 6 && indels.every { r -> r[1] == 'chr5' } },
+                { assert indels.findAll { r -> r[5] == 'DEL' }.collect { r -> r[3].size() }.sort() == [ 1, 2, 3, 25 ] },   // lengths kept
+                { assert indels.findAll { r -> r[5] == 'INS' }.collect { r -> r[4] }.sort() == [ 'CA', 'T' ] },            // inserted sequences kept
+                { assert indels.collect { r -> r[0] }.sort() == [ 'D01', 'D02', 'D03', 'D04', 'D05', 'D06' ] },            // patients kept
+                { assert indels.every { r -> Math.abs((r[2] as int) - 1330250) <= 50200 } },                               // within the window
                 { assert snapshot(process.out.mutations, process.out.summary).match() }
             )
         }

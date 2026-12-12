@@ -1,4 +1,35 @@
 {
+    "mutations_indels - replicate 1 - seed 2 - indels": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "indels",
+                        "cohort": "indels",
+                        "assembly": "GRCh38"
+                    },
+                    1,
+                    "indels.null1.mutations.tsv:md5,e0aa4464920092648ad1f600bafb08b9"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "indels",
+                        "cohort": "indels",
+                        "assembly": "GRCh38"
+                    },
+                    1,
+                    "indels.null1.null_summary.tsv:md5,785fe80edfab60c4f40632d5fe5bcbe1"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-12T08:56:14.123626938",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    },
     "synth_tert - replicate 1 - seed 2": {
         "content": [
             [

@@ -436,6 +436,48 @@ Mb: the first test-profile run showed that the sites VCF for the gnomAD lookup m
 contigs absent from the FASTA index (bcftools sort stops on an undeclared contig). Fixed before
 these runs; the germline columns of such rows are NA.
 
+## Insertions and deletions (`--test_indels`): calibration
+
+Runs of 2026-12-11 on the commit that added the indel null simulation: both callers, EBM, two null
+replicates, criteria written before the runs. Cohorts: Liver-HCC-public (254 donors; 142,563
+insertions and deletions of 20 bases or less next to 2,934,595 SNVs) and SYNTH-NC v3 (SYNTH-NC v2
+plus 11,499 background indels at uniform positions and E7, an indel-only driver planted in 12 of 60
+donors; `data/synth_nc_v3/` of the test-datasets repository). The null moves each SNV as before and
+each indel to a position within +/- 50 kb with the same 5' and 3' neighbouring bases (the Broad
+simulation of PCAWG, Rheinbay et al. 2020, Supplementary Information section 6).
+
+| Cohort           | Method          | Null lambda (replicates 1, 2) | Null elements at q < 0.1 |
+| ---------------- | --------------- | ----------------------------- | ------------------------ |
+| Liver-HCC-public | ActiveDriverWGS | 0.449, 0.455                  | 0, 0                     |
+|                  | OncodriveFML    | 0.993, 0.997                  | 0, 0                     |
+|                  | EBM             | 0.547, 0.549                  | 0, 0                     |
+| SYNTH-NC v3      | ActiveDriverWGS | 0.497, 0.483                  | 0, 0                     |
+|                  | OncodriveFML    | 0.946, 0.981                  | 0, 0                     |
+|                  | EBM             | 0.522, 0.553                  | 0, 0                     |
+
+- **OncodriveFML on the elements that hold an indel.** Over the elements with at least one null
+  indel, the OncodriveFML lambda is 1.188 and 1.172 in Liver-HCC-public (16,518 and 16,410 elements;
+  0.994 and 0.990 over the elements without one) and 1.263 and 1.268 in SYNTH-NC v3 (1,553 elements
+  each; 1.023 and 0.985 without). The limit set beforehand was 1.2, so SYNTH-NC v3 fails it and
+  `--test_indels` stays off by default. The smallest q among these elements is 0.26 and 0.39, so the
+  inflation produced no false discovery here. A likely reason is the way OncodriveFML scores an
+  indel: the highest substitution score over its length, compared with single substitutions.
+- **Power.** With `--test_indels`, E7 is recovered (ActiveDriverWGS p 3.4e-17, OncodriveFML p 1e-06,
+  consensus q 2.9e-16); without it, E7 is not (q 1). The five planted SNV drivers and the decoy are
+  significant in both runs, and no other element is.
+- **Liver-HCC-public, observed.** 46 elements at consensus q < 0.1 with indels against 38 without;
+  34 are shared, 12 are gained and 4 are lost (their q moves from 0.0996 to 0.12-0.21; none holds an
+  indel). Eleven of the 12 gained elements hold indels, among them the ALB 3' UTR (58 patients with
+  an indel, 68 % of its indels 2-5 bases long, against 14.3 % in the cohort), the ALB splice sites
+  (90 %), the TF 3' UTR (36 patients, 79 %), the SELENOP 3' UTR (93 %) and the SERPINA1 3' UTR. PCAWG
+  found the same pattern in ALB and other highly expressed, tissue-specific genes and attributed it
+  to a transcription-associated indel process, not to selection (Rheinbay et al. 2020). The
+  pipeline does not flag these elements yet.
+- **Limit of the null.** The moved indels leave the repeats in which most real indels lie: 17.9 % of
+  the Liver-HCC-public indels sit in a run of seven or more copies of their own sequence, 0.2 % of
+  the null indels do. The null therefore does not test whether repeat-rich elements give false
+  positives.
+
 ## Opt-in callers: OncodriveCLUSTL and `--consensus_callers`
 
 Branch `feat/new-callers` on Karakoram, SYNTH-NC `test_full`. Run A: `--run_oncodriveclustl true

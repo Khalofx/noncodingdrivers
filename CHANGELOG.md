@@ -170,9 +170,18 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
   test insertions and deletions of at most `--indel_max_size` bases. ActiveDriverWGS receives a
   deletion with its span (overlap rule of the package), OncodriveFML the rows of the cohort table with
   its `[[indels]]` block set by the module (`include = True`, `method = 'max'`, `max_consecutive = 7`).
-  Off by default: the indel tests are not calibrated on null data yet (the null simulation moves SNVs
-  only; `NULL_INDELS_NOT_SIMULATED` warns when both are set). OncodriveCLUSTL, MutEnricher and the
-  annotation steps keep using SNVs only (`docs/usage.md`, Insertions and deletions).
+  Off by default: in the calibration runs (`docs/validation.md`, Insertions and deletions) no null
+  element reached q < 0.1, but OncodriveFML was mildly inflated on the elements that hold indels
+  (lambda up to 1.27, limit 1.2) and the liver hits gained with indels are mostly known targets of a
+  transcription-associated indel process. OncodriveCLUSTL, MutEnricher and the annotation steps keep
+  using SNVs only (`docs/usage.md`, Insertions and deletions).
+- Null simulation for indels: with `--run_null_calibration` and `--test_indels`, `bin/simulate_null.py`
+  (`--indels`) also moves each insertion and deletion to a random position within +/- `--null_window`
+  bases, in the same patient, with the same 5' and 3' neighbouring reference bases (the Broad
+  simulation of PCAWG, Rheinbay et al. 2020, Supplementary Information section 6; a moved deletion
+  must also be left-aligned). The SNV rows of a null copy do not depend on the option, and without
+  `--test_indels` the null copies are unchanged. New `indel*` rows in
+  `simulation/<cohort>.null<r>.null_summary.tsv`.
 
 ### `Changed`
 
