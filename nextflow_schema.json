@@ -424,7 +424,7 @@
                     "type": "boolean",
                     "fa_icon": "fas fa-arrows-left-right",
                     "description": "ActiveDriverWGS and OncodriveFML also test insertions and deletions.",
-                    "help_text": "Off by default: the callers test SNVs only, as in the validated runs. When on, insertions and deletions of at most --indel_max_size bases are passed to ActiveDriverWGS (which counts a deletion in every element it overlaps) and to OncodriveFML (which assigns an indel by its first base and scores it with the substitution scores at its position). OncodriveCLUSTL and MutEnricher keep testing SNVs only, multi-base substitutions are not tested, and the null simulation moves SNVs only. See docs/usage.md."
+                    "help_text": "Off by default: the callers test SNVs only, as in the validated runs. When on, insertions and deletions of at most --indel_max_size bases are passed to ActiveDriverWGS (which counts a deletion in every element it overlaps) and to OncodriveFML (which assigns an indel by its first base and scores it with the substitution scores at its position). OncodriveCLUSTL and MutEnricher keep testing SNVs only, and multi-base substitutions are not tested. With --run_null_calibration the null simulation then moves insertions and deletions as well. See docs/usage.md."
                 },
                 "indel_max_size": {
                     "type": "integer",
@@ -648,7 +648,7 @@
                     "type": "boolean",
                     "fa_icon": "fas fa-balance-scale",
                     "description": "Re-run the callers on SIMULATENULL copies of each cohort and report the per-method inflation factor, q < FDR counts and QQ points.",
-                    "help_text": "Each SNV moves to a random position with the same trinucleotide within +/- --null_window bases, in the same patient (the PCAWG Sanger null); non-SNV rows are not carried. Each replicate costs about as much as the observed run. Needs the GRCh38 FASTA."
+                    "help_text": "Each SNV moves to a random position with the same trinucleotide within +/- --null_window bases, in the same patient (the PCAWG Sanger null). With --test_indels each insertion and deletion moves to a random position in the same window with the same 5' and 3' neighbouring reference bases (the PCAWG Broad null for indels); otherwise non-SNV rows are not carried. Each replicate costs about as much as the observed run. Needs the GRCh38 FASTA."
                 },
                 "null_replicates": {
                     "type": "integer",
