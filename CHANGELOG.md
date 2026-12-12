@@ -175,6 +175,17 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
   (lambda up to 1.27, limit 1.2) and the liver hits gained with indels are mostly known targets of a
   transcription-associated indel process. OncodriveCLUSTL, MutEnricher and the annotation steps keep
   using SNVs only (`docs/usage.md`, Insertions and deletions).
+- Indel-process check (`--test_indels` with a GENCODE GTF; module `INDELPROCESS`, `bin/indel_process.py`):
+  the per-gene test of PCAWG for localized indel hypermutation (share of 2-5-base indels and indel
+  rate against all protein-coding and lncRNA genes, binomial tests, q < 0.1 in both; Rheinbay et al.
+  2020, Supplementary Information section 19) in `indel_process/<cohort>.indel_process.genes.tsv`, and
+  per element its indel counts, distinct indel sites, the flagged genes it overlaps and a status
+  (`flagged`, `flagged_only_with_element`, `not_flagged`) in
+  `<cohort>.indel_process.element_summary.tsv`. Five evidence items for significant elements
+  (`indel_process_n_genes`, `indel_process_n_genes_without_element`, `indel_share_2to5`,
+  `indel_n_sites`, `indel_max_patients_per_site`). Flag only. New warning `INDEL_PROCESS_GTF_MISSING`.
+- motifbreakR writes `<cohort>.motifbreakr.not_assessed.tsv`: the candidate mutations it did not scan
+  (insertions, deletions, multi-base substitutions, contigs outside the genome package), with the reason.
 - Null simulation for indels: with `--run_null_calibration` and `--test_indels`, `bin/simulate_null.py`
   (`--indels`) also moves each insertion and deletion to a random position within +/- `--null_window`
   bases, in the same patient, with the same 5' and 3' neighbouring reference bases (the Broad

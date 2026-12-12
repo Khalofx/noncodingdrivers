@@ -471,8 +471,17 @@ simulation of PCAWG, Rheinbay et al. 2020, Supplementary Information section 6).
   an indel, 68 % of its indels 2-5 bases long, against 14.3 % in the cohort), the ALB splice sites
   (90 %), the TF 3' UTR (36 patients, 79 %), the SELENOP 3' UTR (93 %) and the SERPINA1 3' UTR. PCAWG
   found the same pattern in ALB and other highly expressed, tissue-specific genes and attributed it
-  to a transcription-associated indel process, not to selection (Rheinbay et al. 2020). The
-  pipeline does not flag these elements yet.
+  to a transcription-associated indel process, not to selection (Rheinbay et al. 2020).
+- **Indel-process check on these runs** (`indel_process/`, the per-gene test of PCAWG). In
+  Liver-HCC-public 16 genes are flagged, among them ALB (433 indels, 60 % of 2-5 bases against 14.6 %
+  over all genes), TF, MIR122HG, SELENOP and its neighbour CCDC152, CPS1, CYP3A5, ADH1B and FGA. Six of
+  the 46 significant elements overlap a flagged gene. The ALB 3' UTR and the ALB splice sites are
+  `flagged`: ALB stays flagged without their own indels. The TF, SELENOP and MAB21L4 3' UTRs and the
+  MIR122HG lncRNA element are `flagged_only_with_element`: their gene is flagged by the published
+  test, but not once the element's own indels are left out (for MIR122HG the element is most of the
+  gene). The MAB21L4 3' UTR holds one identical indel in five patients and the MIR122HG element one
+  site shared by 23 patients. In SYNTH-NC v3 no gene is flagged and the planted indel driver E7 is
+  `not_flagged`.
 - **Limit of the null.** The moved indels leave the repeats in which most real indels lie: 17.9 % of
   the Liver-HCC-public indels sit in a run of seven or more copies of their own sequence, 0.2 % of
   the null indels do. The null therefore does not test whether repeat-rich elements give false

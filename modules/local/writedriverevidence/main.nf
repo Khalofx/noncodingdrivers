@@ -39,6 +39,7 @@ process WRITEDRIVEREVIDENCE {
         '.cancer_gene_context.tsv'   : '--cancer-genes',
         '.enhancer_gene_summary.tsv' : '--re2g-summary',
         '.ccre_v4_summary.tsv'       : '--ccre-summary',
+        '.indel_process.element_summary.tsv': '--indel-process',
         '.null_fpr.tsv'              : '--null-fpr'
     ]
     def layer_args = [ tables ].flatten().sort { t -> t.name }.collect { t ->

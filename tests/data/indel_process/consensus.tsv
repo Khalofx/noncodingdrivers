@@ -1,0 +1,5 @@
+element_id	consensus_q	is_consensus
+TERT_promoter_fixture	1e-08	True
+elem_C	0.001	True
+elem_A	0.8	False
+elem_not_in_catalogue	1	False

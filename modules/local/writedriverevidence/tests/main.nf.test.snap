@@ -18,6 +18,25 @@
             "nextflow": "25.10.4"
         }
     },
+    "consensus, element flags and the indel-process table - nominal scope": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "test",
+                        "cohort": "test",
+                        "assembly": "GRCh38"
+                    },
+                    "test.driver_evidence.tsv:md5,91639fcbcfec4efaa1599332f3e669cd"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-12T09:47:46.399249678",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    },
     "consensus and element flags - nominal scope": {
         "content": [
             [

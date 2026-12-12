@@ -68,4 +68,36 @@ nextflow_process {
             )
         }
     }
+
+    // candidates_non_snv.tsv: the candidates of the test above (three SNV rows and one deletion) plus
+    // a second deletion, an insertion, a two-base substitution and an SNV on a contig the genome
+    // package does not carry. The five are not scanned and are listed with the reason.
+    test("TERT promoter SNVs and mutations that are not assessed") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/motifbreakr/candidates_non_snv.tsv", checkIfExists: true)
+                ]
+                input[1] = file("${projectDir}/tests/data/motifbreakr/motifs.pfm", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            def lines = path(process.out.not_assessed[0][1]).readLines()
+            def rows  = lines.drop(1).collect { line -> line.split('\t', -1).toList() }
+            def tf    = path(process.out.per_tf[0][1]).readLines()
+            assert process.success
+            assertAll(
+                { assert lines[0] == 'variant_id\tchrom\tpos\tref\talt\tvtype\treason' },
+                { assert rows.collect { r -> r[5] + ':' + r[6] }.sort() == [ 'DEL:not_snv', 'DEL:not_snv', 'DNP:not_snv', 'INS:not_snv', 'SNP:contig_not_in_genome' ] },
+                { assert rows.collect { r -> r[0] }.containsAll([ 'chr5:1295140:C:-', 'chr5:1295150:AC:-', 'chr5:1295160:-:T', 'chr5:1295170:GG:AA' ]) },
+                { assert tf.drop(1).every { line -> line.startsWith('chr5\t') } },
+                { assert snapshot(process.out.per_tf, process.out.not_assessed).match() }
+            )
+        }
+    }
 }

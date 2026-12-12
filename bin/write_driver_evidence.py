@@ -44,6 +44,12 @@ with value NA, status not_applied.
   --re2g-summary     re2g_n_distal_targets (distinct distal target genes over the requested tissues),
                      re2g_top_distal_target (gene label; status = nearest_gene_status over the tissues)
   --ccre-summary     ccre_v4_dominant_class (class label), ccre_v4_covered_fraction
+  --indel-process    INDELPROCESS <cohort>.indel_process.element_summary.tsv (--test_indels):
+                     indel_process_n_genes (genes overlapping the element that the per-gene test of
+                     PCAWG flags; flagged when at least one), indel_process_n_genes_without_element
+                     (those that still pass without the element's own indels; flagged when at least
+                     one), indel_share_2to5 (threshold = the cohort share), indel_n_sites and
+                     indel_max_patients_per_site (distinct indel sites; patients at the commonest one)
 Null false-positive rate (--null-fpr, CALIBRATECALLERS <cohort>.null_fpr.tsv): one cohort-level row
 per method of its null_summary (null_fpr_<method>, OncodriveCLUSTL): the share of tested null
 elements at p <= 0.05 over the replicates.
@@ -200,6 +206,23 @@ def layer_rows(args, sig_ids):
             r = t.loc[eid]
             out[eid] += [("ccre_v4_dominant_class", r["dominant_class"], "observed", "NA"),
                          ("ccre_v4_covered_fraction", float(r["covered_frac"]), "observed", "NA")]
+    if args.indel_process:
+        t = read_table(args.indel_process).set_index("element_id")
+        items = ("indel_process_n_genes", "indel_process_n_genes_without_element", "indel_share_2to5", "indel_n_sites",
+                 "indel_max_patients_per_site")
+        for eid in sig_ids:
+            if eid not in t.index:
+                out[eid] += [(i, "NA", "not_applied", "NA") for i in items]
+                continue
+            r = t.loc[eid]
+            n_genes = [0 if r[c] == "." else len(r[c].split(",")) for c in ("indel_process_genes", "indel_process_genes_without_element")]
+            share, cohort = r["share_2to5"], r["cohort_share_2to5"]
+            out[eid] += [(items[0], n_genes[0], "flagged" if n_genes[0] else "not_flagged", "NA"),
+                         (items[1], n_genes[1], "flagged" if n_genes[1] else "not_flagged", "NA"),
+                         (items[2], "NA" if missing(share) else float(share), "not_applied" if missing(share) else "observed",
+                          "NA" if missing(cohort) else fmt(float(cohort))),
+                         (items[3], int(r["n_indel_sites"]), "observed", "NA"),
+                         (items[4], int(r["max_patients_per_indel_site"]), "observed", "NA")]
     return out, fills
 
 
@@ -224,6 +247,7 @@ def main():
     ap.add_argument("--cancer-genes", help="CONTEXT_LAYERS <cohort>.cancer_gene_context.tsv (--cancer_gene_list)")
     ap.add_argument("--re2g-summary", help="CONTEXT_LAYERS <cohort>.enhancer_gene_summary.tsv (--run_enhancer_gene_links)")
     ap.add_argument("--ccre-summary", help="CONTEXT_LAYERS <cohort>.ccre_v4_summary.tsv (--run_ccre_overlay)")
+    ap.add_argument("--indel-process", help="INDELPROCESS <cohort>.indel_process.element_summary.tsv (--test_indels)")
     ap.add_argument("--null-fpr", help="CALIBRATECALLERS <cohort>.null_fpr.tsv (null false-positive rate of OncodriveCLUSTL)")
     ap.add_argument("--output", required=True)
     args = ap.parse_args()
