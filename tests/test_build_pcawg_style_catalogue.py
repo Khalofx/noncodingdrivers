@@ -117,6 +117,11 @@ def test_classes_and_subtraction_order(tmp_path):
     classes = {_cls(r[3]) for r in rows}
     assert classes == {"promCore", "5utr", "3utr", "ss", "lncrna", "lncrnaPromCore", "lncrnaSS", "smallrna", "mirna",
                        "mirnaMature", "trna", "enhancer", "CTCF_binding_site"}
+    # the class table lists every element id once, in catalogue order, with the class it was built in
+    table = [line.rstrip("\n").split("\t") for line in open(tmp_path / "cat.bed.element_classes.tsv")]
+    assert table[0] == ["element_id", "element_class"]
+    assert [t[0] for t in table[1:]] == list(dict.fromkeys(r[3] for r in rows))
+    assert all(t[1] == _cls(t[0]) for t in table[1:])
     # Regulatory Build promoters are not carried over
     assert not [r for r in rows if r[3].startswith("promoter_")]
     # no element overlaps coding sequence (0-based CDS [1050, 1100) and [1200, 1300))

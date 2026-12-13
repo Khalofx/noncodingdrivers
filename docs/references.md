@@ -13,14 +13,16 @@ datasheet records every file with its checksum and source; the same checksums ar
 ENCODE-rE2G and SCREEN V4 keys, and the licence keys including `liftover_chain_licence`);
 `1.2.0` adds the AlphaGenome AVI file name, its three MD5s and the download date (download of 2026-11-07);
 `1.3.0` adds the PCAWG-style element catalogue as the default `element_catalogue` (the Regulatory Build
-catalogue becomes an input of its recipe and an alternative for `--elements_bed`).
+catalogue becomes an input of its recipe and an alternative for `--elements_bed`);
+`1.4.0` adds `element_classes`, the class of every element id of the default catalogue, for the
+per-class FDR (`--fdr_scope class`).
 `tests/test_references_datasheet.py` checks that the version in the datasheet is the last one listed here.
 
 - Paths that start with `${reference_base}` are completed with `--reference_base <dir>`. Without
   it those entries stay unset, and the matching parameters must be given explicitly.
 - Paths that start with `assets/` ship with the pipeline (the JASPAR motifs and the contig
   rename map).
-- An explicit parameter always wins over the datasheet value: `--elements_bed`, `--fasta`
+- An explicit parameter always wins over the datasheet value: `--elements_bed`, `--element_classes`, `--fasta`
   (with `--fasta_fai`, `--fasta_dict`), `--gencode_gtf`, `--vep_cache`, `--oncodrivefml_genome`,
   `--regulatory_peaks_dir`, `--jaspar_motifs`, `--rename_chrs`, `--liftover_chain`,
   `--liftover_source_fasta` (with `--liftover_source_fai`). When only `--fasta` is given, the
@@ -42,6 +44,7 @@ MD5s of the archive, the score file and its index from the download of 2026-11-0
 | `fasta`, `fasta_fai`                                 | `hg38.chr.fa`, `hg38.chr.fa.fai` (25 contigs, UCSC names)                                                                                      | `838cd9f56ca7d7dd345cb025d188c991`, `963c862ff26b0d914956faaf7192e54b` | vcf, sarek and maf rows                |
 | `fasta_dict`                                         | `derived/hg38.chr.dict`                                                                                                                        | `eee72059c0f8b6407202baa38ba3be8a`                                     | Picard LiftoverVcf                     |
 | `element_catalogue`                                  | `GRCh38_pcawg_style.gencode_v50.bed` (2,050,985 rows, 642,261 ids; recipe below)                                                               | `84c7a33b4d90e735095aabc99f9da559`                                     | all callers                            |
+| `element_classes`                                    | `GRCh38_pcawg_style.gencode_v50.bed.element_classes.tsv` (642,261 rows and a header; written by the catalogue recipe)                          | `249d07e54a08c66d3921b102f8f82abf`                                     | per-class FDR (`--fdr_scope class`)    |
 | `gtf`                                                | `gencode/gencode.v50.basic.annotation.gtf.gz`                                                                                                  | `11e77cf1d4b78b43f57d608e3f7f2202`                                     | nearest-gene table                     |
 | `vep_cache`                                          | `vep_cache_116` (archive `homo_sapiens_vep_116_GRCh38.tar.gz`)                                                                                 | archive `6e10959391069a9eebb8d8d165fd29be`                             | `--run_vep`                            |
 | `oncodrivefml_genome`                                | `oncodrivefml_genome/datasets/genomereference/hg38-20161209`                                                                                   | manifest `afe063fb3a742af2c16083e9a7e05d8a` (below)                    | OncodriveFML, OncodriveCLUSTL          |
@@ -136,8 +139,16 @@ python3 assets/recipes/build_pcawg_style_catalogue.py \
 md5sum GRCh38_pcawg_style.gencode_v50.bed   # 84c7a33b4d90e735095aabc99f9da559
 ```
 
-The script also writes `<out>.summary.tsv` (elements, fragments and bases per class) and
-`<out>.lncrna_filters.tsv` (the lncRNA filter outcome per transcript).
+The script also writes `<out>.summary.tsv` (elements, fragments and bases per class),
+`<out>.lncrna_filters.tsv` (the lncRNA filter outcome per transcript) and
+`<out>.element_classes.tsv`: `element_id` and `element_class`, one row per element id in catalogue
+order, the class being the layer the element was built in (15 classes: `promCore`, `5utr`, `3utr`,
+`ss`, `lncrna`, `lncrnaPromCore`, `lncrnaSS`, `smallrna`, `mirna`, `mirnaMature`, `trna`, `enhancer`,
+`CTCF_binding_site`, `open_chromatin_region`, `TF_binding_site`). It is the datasheet's
+`element_classes` (MD5 `249d07e54a08c66d3921b102f8f82abf`), read by `--fdr_scope class`
+([usage](usage.md#scope-of-the-fdr)). The datasheet table belongs to the datasheet catalogue and is
+not applied when `--elements_bed` is given; a catalogue of your own needs its own table
+(`--element_classes`).
 
 ### Regulatory Build catalogue
 

@@ -154,6 +154,12 @@ workflow NONCODINGDRIVERS {
     // References for the callers
     //
     def ch_elements = channel.value([ [ id: 'elements', assembly: 'GRCh38' ], file(refs.elements_bed, checkIfExists: true) ])
+    // Class of every element id, for the per-class FDR (--fdr_scope class). Without a table the
+    // q-values are computed over all elements of the cohort
+    def element_classes = refs.element_classes ? file(refs.element_classes, checkIfExists: true) : []
+    if (params.fdr_scope == 'class' && !refs.element_classes) {
+        log.warn "FDR_SCOPE_NO_CLASS_TABLE: --fdr_scope class needs a class table (--element_classes, or element_classes in the datasheet for the default catalogue); none is set, so the q-values are computed over all elements of the cohort (fdr_scope = cohort in the consensus table)"
+    }
 
 
     //
@@ -235,7 +241,8 @@ workflow NONCODINGDRIVERS {
         ofml_config,
         bgdata_genome,
         ch_mappable,
-        callers
+        callers,
+        element_classes
     )
 
     //
@@ -259,7 +266,8 @@ workflow NONCODINGDRIVERS {
             bgdata_genome,
             callers,
             params.null_replicates,
-            params.seed
+            params.seed,
+            element_classes
         )
         ch_null_calibration = NULL_CALIBRATION.out.calibration
         ch_null_fpr         = NULL_CALIBRATION.out.fpr

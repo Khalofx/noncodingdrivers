@@ -190,7 +190,8 @@ deletions (see [Insertions and deletions](#insertions-and-deletions) below).
 
 The per-caller p-values are combined per element with the empirical Brown's method
 (`--combination_method ebm`, default) or ACAT (`acat`); both are always published, and the chosen
-one sets `consensus_q` and `is_consensus` (Benjamini–Hochberg, `--fdr_threshold` 0.1). Robust rank
+one sets `consensus_q` and `is_consensus` (Benjamini–Hochberg, `--fdr_threshold` 0.1; within each
+element class by default, see [Scope of the FDR](#scope-of-the-fdr)). Robust rank
 aggregation and the caller votes are sensitivity columns. `--skip_acat true` leaves out ACAT where
 the package is unavailable.
 
@@ -200,6 +201,34 @@ callers), `one_caller` or `no_caller`. The combination can make an element signi
 very small p-value, so a consensus element with `one_caller` rests on a single caller and deserves
 a closer look before it is interpreted. The column is descriptive: it changes no q-value and no
 call.
+
+### Scope of the FDR
+
+`--fdr_scope` sets the list over which Benjamini–Hochberg is applied:
+
+- `class` (default): one list per element class of the cohort, as Rheinbay et al. (2020) controlled
+  the FDR within each element type. `consensus_q`, `ebm_q`, `acat_q` and `rra_q` are per class;
+  `consensus_q_pooled` keeps the cohort-wide value, and `element_class` and `n_class_tested` name the
+  list and its length.
+- `cohort`: one list over all elements of the cohort. This is what versions before this option did.
+
+The class of each element comes from a table, `--element_classes`: tab-separated, with the header
+columns `element_id` and `element_class`, one row per element id (class names: letters, digits and
+`. _ @ / + -`). The datasheet supplies the table of the default catalogue (15 classes; written by
+the catalogue recipe, [references](references.md#element-catalogue)). With your own `--elements_bed`
+the datasheet table is not used: pass the table of your catalogue. Under `class` every tested element
+must be listed, or the run stops and names the missing ids. Without a table the run uses `cohort`
+and logs `FDR_SCOPE_NO_CLASS_TABLE`; the column `fdr_scope` of the consensus table records the scope
+that was applied.
+
+What changes with `class`: a small class is no longer corrected for the size of the whole
+catalogue, and a borderline element is no longer helped by strong elements of other classes. Each
+class is its own list at `--fdr_threshold`, so a run holds 15 lists instead of one: over 25 neutral
+copies of nine cohorts a false element appeared in 8 copies under `class` and in 1 under `cohort`,
+never more than one per copy ([validation](validation.md#fdr-within-element-classes---fdr_scope-class)).
+PCAWG concatenated all cohorts within an element type; this pipeline analyses one cohort per
+consensus table, so its lists are per class and cohort. The null calibration, the post-filter
+(`q_postfilter`) and the evidence table follow the scope of the run.
 
 ### Insertions and deletions
 

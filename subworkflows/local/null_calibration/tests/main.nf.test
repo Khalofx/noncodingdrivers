@@ -33,6 +33,7 @@ nextflow_workflow {
                 input[8]  = [ 'activedriverwgs', 'mutenricher' ]
                 input[9]  = 2
                 input[10] = 100
+                input[11] = []
                 """
             }
         }

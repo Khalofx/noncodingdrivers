@@ -195,10 +195,14 @@
                 "consensus_rank",
                 "is_consensus",
                 "n_nominal_callers",
-                "caller_support"
+                "caller_support",
+                "element_class",
+                "fdr_scope",
+                "n_class_tested",
+                "consensus_q_pooled"
             ]
         ],
-        "timestamp": "2026-11-17T23:29:52.119462102",
+        "timestamp": "2026-12-12T16:45:17.006204338",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "25.10.4"

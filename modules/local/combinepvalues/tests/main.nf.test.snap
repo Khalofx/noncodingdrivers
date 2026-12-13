@@ -115,11 +115,30 @@
                         "cohort": "test",
                         "assembly": "GRCh38"
                     },
-                    "test.consensus.tsv:md5,aaee55e00d9fe0e8003bdfc56315c6b4"
+                    "test.consensus.tsv:md5,6664b307b269c9fd3ece2766fa6227cd"
                 ]
             ]
         ],
-        "timestamp": "2026-11-17T23:19:10.426362031",
+        "timestamp": "2026-12-12T16:47:16.068777498",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    },
+    "class table - class scope": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "test",
+                        "cohort": "test",
+                        "assembly": "GRCh38"
+                    },
+                    "test.consensus.tsv:md5,8f84f509e80c6328b1d267b66f5046e2"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-12T16:24:15.705451192",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "25.10.4"

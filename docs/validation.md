@@ -487,6 +487,42 @@ simulation of PCAWG, Rheinbay et al. 2020, Supplementary Information section 6).
   the null indels do. The null therefore does not test whether repeat-rich elements give false
   positives.
 
+## FDR within element classes (`--fdr_scope class`)
+
+Computed on 2026-12-12 from the stored consensus tables of the runs above (the eight real cohorts
+and SYNTH-NC of the re-baseline on the PCAWG-style catalogue, SNVs only; Liver-HCC-public and
+SYNTH-NC v3 with `--test_indels`) and of their null replicates, with the design and the criteria
+written before the computation. The p-values are those of the stored runs; only the list over which
+Benjamini-Hochberg is applied differs (15 classes of the catalogue against all elements).
+
+- **Null replicates.** 25 neutral cohort copies (seven cohorts with three replicates, two with two),
+  375 class lists. 8 lists (2.1 %) hold a null element at q < 0.1; a calibrated list is expected to
+  do so in about 10 % of cases, and the criterion was the 95th percentile of that expectation (47
+  lists). No class of a cohort holds a null element in all its replicates. Classes with a null
+  element: CTCF binding sites 2, lncRNA promoters 2, small RNAs 2, 5' UTRs 1, splice sites 1.
+- **False elements per run.** A null copy holds a null element at q < 0.1 in 8 of 25 copies under
+  `class` and in 1 of 25 under `cohort`, never more than one. Each list is conservative, but a run
+  holds 15 lists, so a cohort without drivers shows one false element in about a third of runs.
+  PCAWG had one list per element type for all cohorts together; the lists here are per class and
+  cohort.
+- **Planted drivers.** SYNTH-NC v3 with indels: the seven planted elements are significant under
+  both scopes (the weakest, E5: q 0.052 pooled, 0.022 within enhancers) and no other element is.
+- **Significant elements, cohort scope to class scope (gained, lost).** CLLE-ES 13 to 14 (1, 0);
+  ESAD-UK 34 to 49 (16, 1); LIRI-JP 37 to 49 (12, 0); Liver-HCC-public 38 to 44 (10, 4); MALY-DE 81 to
+  91 (13, 3); MELA-AU 212 to 370 (177, 19); PACA-CA 2 to 5 (3, 0); PRAD-CA 4 to 5 (1, 0); SYNTH-NC 6
+  to 6; Liver-HCC-public with indels 46 to 46 (8, 8). The lost elements are mostly enhancers, the
+  largest class (235,207 elements); the gained ones are in the smaller classes.
+- **Melanoma.** 139 of the 177 elements gained in MELA-AU are core promoters and 38 are 5' UTRs,
+  the classes that hold the UV-related promoter hotspots; the pipeline has no mutational-process
+  rule yet, so most of this gain is probably not selection.
+- **Benchmark elements.** Of the 16 PCAWG benchmark elements matched to the catalogue in six cohorts,
+  8 are significant under `cohort` and 9 under `class`: the ZSWIM6 promoter in MELA-AU is gained
+  (q 0.26 to 0.017) and none is lost. The SDCCAG8 promoter in ESAD-UK moves from q 0.21 to 0.47 and
+  is no longer within 0.25.
+- **Not shown.** The cohorts were not re-run: the numbers are a re-computation of the
+  q-values from stored p-values, which is exact for this change. The regression references are
+  still those of the cohort scope until the re-baseline.
+
 ## Opt-in callers: OncodriveCLUSTL and `--consensus_callers`
 
 Branch `feat/new-callers` on Karakoram, SYNTH-NC `test_full`. Run A: `--run_oncodriveclustl true

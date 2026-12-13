@@ -11,7 +11,8 @@ element without mutations, the flags are not_applied. postfilter_status is fail 
 fails, pass when all three pass, otherwise not_applied.
 --mode pcawg adds q_postfilter: the p-value of the combination that sets consensus_q (column
 combination_method) set to 1 for failing elements, then Benjamini-Hochberg over the elements with
-a p-value, as PCAWG did. consensus_q is never changed.
+a p-value, as PCAWG did: within each element class when the consensus table was computed within
+classes (fdr_scope = class), over the cohort otherwise. consensus_q is never changed.
 """
 import argparse
 import sys
@@ -85,7 +86,14 @@ def main():
         p = np.where(out["postfilter_status"].to_numpy() == "fail", np.where(np.isnan(p), np.nan, 1.0), p)
         q = np.full(p.size, np.nan)
         ok = ~np.isnan(p)
-        q[ok] = bh(p[ok])
+        if "fdr_scope" in cons.columns and (cons["fdr_scope"] == "class").all():
+            # same scope as consensus_q: Benjamini-Hochberg within the element class
+            cls = cons["element_class"].astype(str).to_numpy()
+            for c in np.unique(cls[ok]):
+                m = ok & (cls == c)
+                q[m] = bh(p[m])
+        else:
+            q[ok] = bh(p[ok])
         out["q_postfilter"] = q
         cols.append("q_postfilter")
     for col in ("n_mutations", "n_patients"):

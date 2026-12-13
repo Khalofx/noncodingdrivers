@@ -52,7 +52,7 @@ def test_every_property_is_a_meta_key():
 
 
 def test_paths_are_relative_to_reference_base_or_the_pipeline():
-    path_keys = ["fasta", "fasta_fai", "fasta_dict", "element_catalogue", "gtf", "vep_cache", "oncodrivefml_genome",
+    path_keys = ["fasta", "fasta_fai", "fasta_dict", "element_catalogue", "element_classes", "gtf", "vep_cache", "oncodrivefml_genome",
                  "regulatory_peaks_dir", "liftover_chain_from_hg19", "liftover_source_fasta", "liftover_source_fasta_fai",
                  "blacklist_bed", "segdup_bed", "low_mappability_bed", "umap_bed", "gnomad_echtvar", "alphagenome_avi",
                  "enhancer_gene_dir", "ccre_v4_bed", "ccre_celltype_dir"]
@@ -99,7 +99,7 @@ def test_staged_references_match_the_datasheet():
     base = os.environ["NONCODINGDRIVERS_REFERENCE_BASE"].rstrip("/")
     e = _entry()
     pairs = {"fasta": "fasta_md5", "fasta_fai": "fasta_fai_md5", "fasta_dict": "fasta_dict_md5",
-             "element_catalogue": "element_catalogue_md5", "gtf": "gtf_md5", "liftover_chain_from_hg19": "liftover_chain_md5",
+             "element_catalogue": "element_catalogue_md5", "element_classes": "element_classes_md5", "gtf": "gtf_md5", "liftover_chain_from_hg19": "liftover_chain_md5",
              "liftover_source_fasta": "liftover_source_fasta_md5", "liftover_source_fasta_fai": "liftover_source_fasta_fai_md5",
              "blacklist_bed": "blacklist_md5", "segdup_bed": "segdup_md5", "low_mappability_bed": "low_mappability_md5",
              "umap_bed": "umap_md5", "gnomad_echtvar": "gnomad_echtvar_md5", "ccre_v4_bed": "ccre_v4_md5",
@@ -115,6 +115,8 @@ def test_staged_references_match_the_datasheet():
     assert not bad, f"checksum differs: {bad}"
     rows = sum(1 for _ in open(e["element_catalogue"].replace(PLACEHOLDER, base)))
     assert rows == e["element_catalogue_rows"]
+    # the class table: a header and one row per element id of the catalogue
+    assert sum(1 for _ in open(e["element_classes"].replace(PLACEHOLDER, base))) - 1 == e["element_classes_rows"] == e["element_catalogue_ids"]
     assert sum(1 for _ in open(e["fasta_fai"].replace(PLACEHOLDER, base))) == e["contig_count"]
     with gzip.open(e["ccre_v4_bed"].replace(PLACEHOLDER, base), "rt") as fh:
         assert sum(1 for _ in fh) == e["ccre_v4_rows"]

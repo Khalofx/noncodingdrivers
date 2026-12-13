@@ -20,6 +20,7 @@ nextflow_process {
                     [ id:'test', cohort:'test', assembly:'GRCh38' ],
                     file("${projectDir}/tests/data/combinepvalues/matched_test.tsv", checkIfExists: true)
                 ]
+                input[1] = []
                 """
             }
         }
@@ -43,6 +44,7 @@ nextflow_process {
                     [ id:'test', cohort:'test', assembly:'GRCh38' ],
                     file("${projectDir}/tests/data/combinepvalues/matched_test.tsv", checkIfExists: true)
                 ]
+                input[1] = []
                 """
             }
         }
@@ -69,6 +71,9 @@ nextflow_process {
             }
             assertAll(
                 { assert [ 'ebm_q', 'acat_q', 'rra_q', 'vote_count', 'consensus_q', 'is_consensus', 'n_nominal_callers', 'caller_support' ].every { c -> c in cols } },
+                // no class table: cohort scope, and the four closing columns say so
+                { assert cols[-4..-1] == [ 'element_class', 'fdr_scope', 'n_class_tested', 'consensus_q_pooled' ] },
+                { assert rows.every { r -> col(r, 'element_class') == 'NA' && col(r, 'fdr_scope') == 'cohort' && col(r, 'n_class_tested') == '5' && col(r, 'consensus_q_pooled') == col(r, 'consensus_q') } },
                 { assert lines.size() == 6 },
                 { assert bhMatch('ebm_p', 'ebm_q') },
                 { assert bhMatch('acat_p', 'acat_q') },
@@ -83,8 +88,9 @@ nextflow_process {
         }
     }
 
-    // --callers with the default set selects exactly the columns combined without it: same bytes as
-    // the snapshot of "synthetic matched table" (test.consensus.tsv md5 aaee55e00d9fe0e8003bdfc56315c6b4)
+    // --callers with the default set selects exactly the columns combined without it. Without the four
+    // closing columns (element_class, fdr_scope, n_class_tested, consensus_q_pooled) the table has the
+    // bytes it had before the per-class FDR was added (md5 aaee55e00d9fe0e8003bdfc56315c6b4).
     test("synthetic matched table - default callers") {
 
         when {
@@ -97,20 +103,26 @@ nextflow_process {
                     [ id:'test', cohort:'test', assembly:'GRCh38' ],
                     file("${projectDir}/tests/data/combinepvalues/matched_test.tsv", checkIfExists: true)
                 ]
+                input[1] = []
                 """
             }
         }
 
         then {
+            def lines = path(process.out.consensus[0][1]).readLines()
+            def cut   = lines.collect { line -> def f = line.split('\t', -1) as List; f[0..-5].join('\t') }.join('\n') + '\n'
+            def md5   = java.security.MessageDigest.getInstance('MD5').digest(cut.getBytes('UTF-8')).encodeHex().toString()
             assert process.success
             assertAll(
-                { assert path(process.out.consensus[0][1]).md5 == 'aaee55e00d9fe0e8003bdfc56315c6b4' }
+                { assert lines[0].tokenize('\t')[-4..-1] == [ 'element_class', 'fdr_scope', 'n_class_tested', 'consensus_q_pooled' ] },
+                { assert md5 == 'aaee55e00d9fe0e8003bdfc56315c6b4' }
             )
         }
     }
 
     // A caller reported alongside: its p_/q_ columns are carried, nothing combined changes. Without the
-    // two carried columns the table has the bytes of the two-caller snapshot.
+    // two carried columns and the four closing columns the table has the bytes of the two-caller table
+    // before the per-class FDR was added.
     test("matched table with a caller reported alongside - default callers") {
 
         when {
@@ -123,6 +135,7 @@ nextflow_process {
                     [ id:'test', cohort:'test', assembly:'GRCh38' ],
                     file("${projectDir}/tests/data/combinepvalues/matched_test_clustl.tsv", checkIfExists: true)
                 ]
+                input[1] = []
                 """
             }
         }
@@ -130,7 +143,7 @@ nextflow_process {
         then {
             def lines  = path(process.out.consensus[0][1]).readLines()
             def header = lines[0].split('\t', -1) as List
-            def keep   = (0..<header.size()).findAll { i -> !(header[i] in [ 'p_oncodriveclustl', 'q_oncodriveclustl' ]) }
+            def keep   = (0..<header.size()).findAll { i -> !(header[i] in [ 'p_oncodriveclustl', 'q_oncodriveclustl', 'element_class', 'fdr_scope', 'n_class_tested', 'consensus_q_pooled' ]) }
             def cut    = lines.collect { line -> def f = line.split('\t', -1); keep.collect { i -> f[i] }.join('\t') }.join('\n') + '\n'
             def md5    = java.security.MessageDigest.getInstance('MD5').digest(cut.getBytes('UTF-8')).encodeHex().toString()
             def params_line = path(process.out.ebm_parameters[0][1]).readLines()[1]
@@ -156,6 +169,7 @@ nextflow_process {
                     [ id:'test', cohort:'test', assembly:'GRCh38' ],
                     file("${projectDir}/tests/data/combinepvalues/matched_test_clustl.tsv", checkIfExists: true)
                 ]
+                input[1] = []
                 """
             }
         }
@@ -192,6 +206,7 @@ nextflow_process {
                     [ id:'test', cohort:'test', assembly:'GRCh38' ],
                     file("${projectDir}/tests/data/combinepvalues/matched_test_clustl_partial.tsv", checkIfExists: true)
                 ]
+                input[1] = []
                 """
             }
         }
@@ -222,6 +237,7 @@ nextflow_process {
                     [ id:'test', cohort:'test', assembly:'GRCh38' ],
                     file("${projectDir}/tests/data/combinepvalues/matched_test_one_element.tsv", checkIfExists: true)
                 ]
+                input[1] = []
                 """
             }
         }
@@ -247,6 +263,7 @@ nextflow_process {
                     [ id:'test', cohort:'test', assembly:'GRCh38' ],
                     file("${projectDir}/tests/data/combinepvalues/matched_test_one_element.tsv", checkIfExists: true)
                 ]
+                input[1] = []
                 """
             }
         }
@@ -279,6 +296,7 @@ nextflow_process {
                     [ id:'test', cohort:'test', assembly:'GRCh38' ],
                     file("${projectDir}/tests/data/combinepvalues/matched_test_constant.tsv", checkIfExists: true)
                 ]
+                input[1] = []
                 """
             }
         }
@@ -292,6 +310,177 @@ nextflow_process {
                 { assert path(process.out.consensus[0][1]).readLines().size() == 6 },
                 { assert evals[ecols.indexOf('cov_offdiag_sum')] == '0' },
                 { assert evals[ecols.indexOf('brown_c')] == '1' }
+            )
+        }
+    }
+
+    // Per-class FDR. matched_test_classes.tsv: one caller, nine elements in three classes
+    // (enhancer e1-e5, promCore x1-x3, smallrna s1); element_classes.tsv lists them and one element
+    // that was not tested. Expected q-values computed by hand (Benjamini-Hochberg, p x n / rank, then
+    // the running minimum from the largest p):
+    //   over all nine: e1-e3 0.009, x1 0.09, s1 0.144, x2 0.75, e4 0.771428..., e5 and x3 0.95
+    //   within class:  e1-e3 0.005, e4 0.75, e5 0.9 | x1 0.12, x2 0.75, x3 0.95 | s1 0.08
+    // so x1 is significant only over the cohort and s1 only within its class.
+    test("class table - class scope") {
+
+        when {
+            params {
+                combine_callers = 'activedriverwgs'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/combinepvalues/matched_test_classes.tsv", checkIfExists: true)
+                ]
+                input[1] = file("${projectDir}/tests/data/combinepvalues/element_classes.tsv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            def lines = path(process.out.consensus[0][1]).readLines()
+            def cols  = lines[0].tokenize('\t')
+            def rows  = lines.drop(1).collect { l -> [ cols, l.split('\t', -1) as List ].transpose().collectEntries() }.collectEntries { r -> [ r.element_id, r ] }
+            def near  = { String s, double x -> Math.abs((s as double) - x) <= 1e-9 * x }
+            def q_class  = [ e1: 0.005d, e2: 0.005d, e3: 0.005d, e4: 0.75d, e5: 0.9d, x1: 0.12d, x2: 0.75d, x3: 0.95d, s1: 0.08d ]
+            def q_pooled = [ e1: 0.009d, e2: 0.009d, e3: 0.009d, e4: 5.4d / 7, e5: 0.95d, x1: 0.09d, x2: 0.75d, x3: 0.95d, s1: 0.144d ]
+            assert process.success
+            assertAll(
+                { assert rows.keySet() == q_class.keySet() },
+                { assert q_class.every { id, q -> near(rows[id].consensus_q, q) && near(rows[id].ebm_q, q) && near(rows[id].acat_q, q) } },
+                { assert q_pooled.every { id, q -> near(rows[id].consensus_q_pooled, q) } },
+                { assert rows.values().every { r -> r.fdr_scope == 'class' } },
+                { assert rows.collectEntries { id, r -> [ id, r.element_class ] } ==
+                    [ e1: 'enhancer', e2: 'enhancer', e3: 'enhancer', e4: 'enhancer', e5: 'enhancer', x1: 'promCore', x2: 'promCore', x3: 'promCore', s1: 'smallrna' ] },
+                { assert rows.collectEntries { id, r -> [ id, r.n_class_tested ] } ==
+                    [ e1: '5', e2: '5', e3: '5', e4: '5', e5: '5', x1: '3', x2: '3', x3: '3', s1: '1' ] },
+                { assert rows.findAll { id, r -> r.is_consensus == 'True' }.keySet() == [ 'e1', 'e2', 'e3', 's1' ] as Set },
+                // the rank stays the rank of the p-value over all elements
+                { assert rows.collectEntries { id, r -> [ id, r.consensus_rank as int ] } == [ e1: 1, e2: 2, e3: 3, x1: 4, s1: 5, x2: 6, e4: 7, e5: 8, x3: 9 ] },
+                // the caller's own q-values are carried unchanged
+                { assert rows.x1.q_activedriverwgs == '0.09' && rows.s1.q_activedriverwgs == '0.144' },
+                { assert snapshot(process.out.consensus).match() }
+            )
+        }
+    }
+
+    // The same table and class table with --fdr-scope cohort: today's q-values, the class is still reported
+    test("class table - cohort scope") {
+
+        when {
+            params {
+                combine_callers   = 'activedriverwgs'
+                combine_fdr_scope = 'cohort'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/combinepvalues/matched_test_classes.tsv", checkIfExists: true)
+                ]
+                input[1] = file("${projectDir}/tests/data/combinepvalues/element_classes_missing.tsv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            def lines = path(process.out.consensus[0][1]).readLines()
+            def cols  = lines[0].tokenize('\t')
+            def rows  = lines.drop(1).collect { l -> [ cols, l.split('\t', -1) as List ].transpose().collectEntries() }.collectEntries { r -> [ r.element_id, r ] }
+            def near  = { String s, double x -> Math.abs((s as double) - x) <= 1e-9 * x }
+            def q_pooled = [ e1: 0.009d, e2: 0.009d, e3: 0.009d, e4: 5.4d / 7, e5: 0.95d, x1: 0.09d, x2: 0.75d, x3: 0.95d, s1: 0.144d ]
+            assert process.success
+            assertAll(
+                { assert q_pooled.every { id, q -> near(rows[id].consensus_q, q) && rows[id].consensus_q_pooled == rows[id].consensus_q } },
+                { assert rows.values().every { r -> r.fdr_scope == 'cohort' && r.n_class_tested == '9' } },
+                // cohort scope does not need a complete table: s1 is not listed and has no class
+                { assert rows.s1.element_class == 'NA' && rows.x1.element_class == 'promCore' },
+                { assert rows.findAll { id, r -> r.is_consensus == 'True' }.keySet() == [ 'e1', 'e2', 'e3', 'x1' ] as Set }
+            )
+        }
+    }
+
+    // Class scope needs the class of every tested element: s1 is missing from the table
+    test("class table without a tested element - class scope stops") {
+
+        when {
+            params {
+                combine_callers   = 'activedriverwgs'
+                combine_fdr_scope = 'class'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/combinepvalues/matched_test_classes.tsv", checkIfExists: true)
+                ]
+                input[1] = file("${projectDir}/tests/data/combinepvalues/element_classes_missing.tsv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert (process.stdout + process.stderr).any { line -> line.contains('1 tested element(s) have no class') } }
+            )
+        }
+    }
+
+    // An element listed with two classes stops the run under either scope
+    test("class table with an element in two classes - stops") {
+
+        when {
+            params {
+                combine_callers = 'activedriverwgs'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/combinepvalues/matched_test_classes.tsv", checkIfExists: true)
+                ]
+                input[1] = file("${projectDir}/tests/data/combinepvalues/element_classes_twice.tsv", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert (process.stdout + process.stderr).any { line -> line.contains('1 element(s) are listed with more than one class') } }
+            )
+        }
+    }
+
+    // --fdr-scope class without a class table: the q-values are computed over the cohort and the table says so
+    test("class scope without a class table - falls back to cohort") {
+
+        when {
+            params {
+                combine_callers   = 'activedriverwgs'
+                combine_fdr_scope = 'class'
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test', cohort:'test', assembly:'GRCh38' ],
+                    file("${projectDir}/tests/data/combinepvalues/matched_test_classes.tsv", checkIfExists: true)
+                ]
+                input[1] = []
+                """
+            }
+        }
+
+        then {
+            def lines = path(process.out.consensus[0][1]).readLines()
+            def cols  = lines[0].tokenize('\t')
+            def rows  = lines.drop(1).collect { l -> [ cols, l.split('\t', -1) as List ].transpose().collectEntries() }
+            assert process.success
+            assertAll(
+                { assert rows.every { r -> r.fdr_scope == 'cohort' && r.element_class == 'NA' && r.consensus_q_pooled == r.consensus_q } },
+                { assert rows.findAll { r -> r.is_consensus == 'True' }*.element_id as Set == [ 'e1', 'e2', 'e3', 'x1' ] as Set }
             )
         }
     }

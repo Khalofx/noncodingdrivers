@@ -22,6 +22,7 @@ workflow NULL_CALIBRATION {
     callers       // list: callers of the observed run
     replicates    // integer: null replicates per cohort
     seed          // integer: replicate r uses seed + r
+    element_classes // path: class table of the observed run (same FDR scope on the null copies), or []
 
     main:
     def null_callers = callers - [ 'mutenricher' ]
@@ -33,7 +34,7 @@ workflow NULL_CALIBRATION {
     // Each replicate is its own cohort id, so the reused subworkflow keeps them apart
     def ch_null_tables = SIMULATENULL.out.mutations
         .map { meta, r, tsv -> [ meta + [ id: "${meta.id}.null${r}".toString(), cohort: "${meta.id}.null${r}".toString(), null_of: meta.id, replicate: r ], tsv ] }
-    DRIVERS_ON_NULL(ch_null_tables, channel.empty(), ch_elements, ch_ofml_score, ofml_config, bgdata_genome, channel.empty(), null_callers)
+    DRIVERS_ON_NULL(ch_null_tables, channel.empty(), ch_elements, ch_ofml_score, ofml_config, bgdata_genome, channel.empty(), null_callers, element_classes)
 
     def ch_null_cons = DRIVERS_ON_NULL.out.consensus
         .map { meta, consensus -> [ meta.null_of, consensus ] }

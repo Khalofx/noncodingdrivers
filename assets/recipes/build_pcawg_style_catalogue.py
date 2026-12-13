@@ -21,7 +21,9 @@ ENCODE cCREs inside them.
 
 Output: headerless BED (chrom start end element_id), sorted, 24 primary chromosomes; element ids
 <class>__<gene_name>__<gene_id> for the gene-anchored layer and the Regulatory Build ids for the regulatory layer.
-Also writes <out>.summary.tsv (ids, fragments, bases per class) and <out>.lncrna_filters.tsv.
+Also writes <out>.summary.tsv (ids, fragments, bases per class), <out>.lncrna_filters.tsv and
+<out>.element_classes.tsv (element_id, element_class: the class each id was built in, in catalogue order; the
+pipeline's --element_classes table for the per-class FDR).
 
 usage: build_pcawg_style_catalogue.py --gtf G --catalogue C --ccre CCRE --chainself CS --out OUT
            [--chain-min-norm 90] [--trna gencode.vNN.tRNAs.gtf.gz] [--mirbase hsa.gff3] [--bedtools bedtools]
@@ -276,6 +278,14 @@ def main():
     allel["ci"] = allel.chrom.map({c: i for i, c in enumerate(PRIMARY)})
     allel = allel.sort_values(["ci", "start", "end", "name"]).drop(columns="ci")
     allel.to_csv(a.out, sep="\t", header=False, index=False)
+    # class of every element id = the layer it was built in (the table of --element_classes)
+    class_of = {}
+    for k, d in layers.items():
+        for name in d.name.unique():
+            if class_of.setdefault(name, k) != k:
+                sys.exit(f"element id {name} is in two classes: {class_of[name]} and {k}")
+    ids = allel.name.drop_duplicates()
+    pd.DataFrame({"element_id": ids, "element_class": ids.map(class_of)}).to_csv(a.out + ".element_classes.tsv", sep="\t", index=False)
     summ = [dict(cls=k, ids=d.name.nunique(), fragments=len(d), bases=int((d.end - d.start).sum()),
                  median_id_bases=int((d.end - d.start).groupby(d.name).sum().median()) if len(d) else 0) for k, d in layers.items()]
     summ.append(dict(cls="enhancer_before_trim", ids=enh.name.nunique(), fragments=len(enh), bases=int((enh.end - enh.start).sum()),
