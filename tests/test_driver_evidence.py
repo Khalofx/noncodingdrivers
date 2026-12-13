@@ -193,7 +193,7 @@ def test_label_values_only_for_label_items(tmp_path):
     bad = dict(next(r for r in rows if r["evidence_item"] == "ccre_v4_covered_fraction"), value="dELS")
     assert list(Draft202012Validator(json.load(open(SCHEMA))).iter_errors([bad]))
     src = {r["evidence_item"]: r for r in csv.DictReader(open(SOURCES), delimiter="\t")}
-    assert {i for i, r in src.items() if r["unit"] == "label"} == {"re2g_top_distal_target", "ccre_v4_dominant_class"}
+    assert {i for i, r in src.items() if r["unit"] == "label"} == {"re2g_top_distal_target", "ccre_v4_dominant_class", "element_class"}
 
 
 def test_caller_support_item_validates(tmp_path):
@@ -255,3 +255,82 @@ def test_indel_process_layer_items(tmp_path):
     # the layer adds rows only
     _, off = _run(tmp_path, out="off.tsv")
     assert [line for line in open(ev) if not line.split("\t")[2].startswith("indel_")] == list(open(off))
+
+
+def _bh(p):
+    order = sorted(range(len(p)), key=lambda i: p[i])
+    q, run = [0.0] * len(p), 1.0
+    for rank in range(len(p), 0, -1):
+        i = order[rank - 1]
+        run = min(run, p[i] * len(p) / rank)
+        q[i] = run
+    return q
+
+
+def _class_scope_consensus(tmp):
+    # the fixture with the columns COMBINEPVALUES writes under --fdr-scope class; class = the id prefix
+    cons = pd.read_csv(os.path.join(D, "test.consensus.tsv"), sep="\t", dtype=str)
+    cons["element_class"] = cons.element_id.str.split("_").str[0]
+    cons["fdr_scope"] = "class"
+    cons["n_class_tested"] = cons.groupby("element_class").element_id.transform("size").astype(str)
+    cons["consensus_q_pooled"] = cons["consensus_q"]
+    for cls, grp in cons.groupby("element_class"):
+        q = _bh([float(x) for x in grp.ebm_p])
+        cons.loc[grp.index, "ebm_q"] = [f"{x:.15g}" for x in q]
+        cons.loc[grp.index, "consensus_q"] = [f"{x:.15g}" for x in q]
+    cons["is_consensus"] = ["True" if float(x) < 0.1 else "False" for x in cons.consensus_q]
+    c = tmp / "class.consensus.tsv"
+    cons.to_csv(c, sep="\t", index=False)
+    return cons, c
+
+
+def test_class_scope_writes_the_pooled_q_and_the_class(tmp_path):
+    # fdr_scope = class in the consensus table: consensus_q_pooled and element_class rows, valid against the schema
+    cons, c = _class_scope_consensus(tmp_path)
+    ev = tmp_path / "class.driver_evidence.tsv"
+    subprocess.run([sys.executable, os.path.join(ROOT, "bin", "write_driver_evidence.py"), "--cohort", "test", "--consensus", str(c),
+                    "--sources", SOURCES, "--coordinates", "native", "--pipeline-version", "1.0.0dev", "--scope", "all",
+                    "--output", str(ev)], check=True)
+    rows = list(csv.DictReader(open(ev), delimiter="\t"))
+    errors = list(Draft202012Validator(json.load(open(SCHEMA))).iter_errors(rows))
+    assert not errors, errors[0].message
+    cls = {r["element_id"]: (r["value"], r["unit"], r["status"]) for r in rows if r["evidence_item"] == "element_class"}
+    assert cls == {"promoter_A": ("promoter", "label", "observed"), "enhancer_B": ("enhancer", "label", "observed"),
+                   "enhancer_C": ("enhancer", "label", "observed"), "CTCF_D": ("CTCF", "label", "observed"),
+                   "promoter_E": ("promoter", "label", "observed"), "enhancer_F": ("enhancer", "label", "observed")}
+    pooled = {r["element_id"]: (float(r["value"]), r["status"], r["threshold"]) for r in rows if r["evidence_item"] == "consensus_q_pooled"}
+    assert pooled["promoter_A"] == (2e-08, "significant", "0.1") and pooled["CTCF_D"] == (0.36, "not_significant", "0.1")
+    # consensus_q is the class value: CTCF_D is alone in its class, so its q is its p (0.3)
+    q = {r["element_id"]: float(r["value"]) for r in rows if r["evidence_item"] == "consensus_q"}
+    assert q["CTCF_D"] == 0.3 and q["promoter_E"] == 0.008
+    # a table computed over the cohort (no fdr_scope column, or fdr_scope = cohort) has neither row
+    _, ev_old = _run(tmp_path, scope="all")
+    assert not any(r["evidence_item"] in ("consensus_q_pooled", "element_class") for r in csv.DictReader(open(ev_old), delimiter="\t"))
+    cons["fdr_scope"] = "cohort"
+    c2 = tmp_path / "cohort.consensus.tsv"
+    cons.to_csv(c2, sep="\t", index=False)
+    ev2 = tmp_path / "cohort.driver_evidence.tsv"
+    subprocess.run([sys.executable, os.path.join(ROOT, "bin", "write_driver_evidence.py"), "--cohort", "test", "--consensus", str(c2),
+                    "--sources", SOURCES, "--coordinates", "native", "--pipeline-version", "1.0.0dev", "--scope", "all",
+                    "--output", str(ev2)], check=True)
+    assert not any(r["evidence_item"] in ("consensus_q_pooled", "element_class") for r in csv.DictReader(open(ev2), delimiter="\t"))
+
+
+def test_q_postfilter_follows_the_class_scope(tmp_path):
+    # pcawg mode: failing elements get p = 1, then Benjamini-Hochberg in the scope of the consensus table
+    cons, c = _class_scope_consensus(tmp_path)
+    pf = tmp_path / "class.postfilter.tsv"
+    subprocess.run([sys.executable, os.path.join(ROOT, "bin", "postfilter_flags.py"), "--consensus", str(c),
+                    "--element-flags", os.path.join(D, "test.element_flags.tsv"), "--mode", "pcawg", "--output", str(pf)], check=True)
+    got = pd.read_csv(pf, sep="\t", dtype=str).set_index("element_id")
+    fail = got.postfilter_status == "fail"
+    assert set(got.index[~fail]) == {"promoter_A"}
+    p = {e: (1.0 if fail[e] else float(x)) for e, x in zip(cons.element_id, cons.ebm_p)}
+    for cls, grp in cons.groupby("element_class"):
+        ids = list(grp.element_id)
+        for e, q in zip(ids, _bh([p[e] for e in ids])):
+            assert abs(float(got.loc[e, "q_postfilter"]) - q) <= 1e-6 * q, (e, got.loc[e, "q_postfilter"], q)
+    # promoter class: promoter_A 3e-09 and promoter_E (fails, p = 1): q = 6e-09, not the cohort-wide 1.8e-08
+    assert float(got.loc["promoter_A", "q_postfilter"]) == 6e-09
+    pooled, _ = _run(tmp_path)
+    assert float(pooled.loc["promoter_A", "q_postfilter"]) == 1.8e-08

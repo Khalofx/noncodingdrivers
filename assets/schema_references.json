@@ -108,6 +108,20 @@
                 "enum": ["native", "provider_lifted", "pipeline_lifted"],
                 "meta": ["element_catalogue_provenance"]
             },
+            "element_classes": {
+                "type": "string",
+                "meta": ["element_classes"]
+            },
+            "element_classes_md5": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$",
+                "meta": ["element_classes_md5"]
+            },
+            "element_classes_rows": {
+                "type": "integer",
+                "minimum": 1,
+                "meta": ["element_classes_rows"]
+            },
             "regbuild_url": {
                 "type": "string",
                 "format": "uri",

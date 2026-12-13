@@ -3,7 +3,8 @@ process COMBINEPVALUES {
     label 'process_single'
 
     // R wrapper (bin/combine_pvalues.R) that only calls package functions:
-    // EmpiricalBrownsMethod, ACAT (authors' package), RobustRankAggreg::rhoScores, p.adjust.
+    // EmpiricalBrownsMethod, ACAT (authors' package), RobustRankAggreg::rhoScores, p.adjust
+    // (over the cohort, or within each element class when a class table is given: --fdr-scope).
     // ACAT 0.91 is on neither CRAN nor conda: the image installs it from
     // github.com/yaowuliu/ACAT @ e737d7d (GPL-3) until an r-acat conda-forge recipe exists.
     // With -profile conda, ACAT is absent, so run with --skip_acat true.
@@ -13,6 +14,7 @@ process COMBINEPVALUES {
 
     input:
     tuple val(meta), path(matched)                // element_id + p_<caller> (+ q_<caller>) per element
+    path classes                                  // element_id, element_class (tab-separated, header), or [] without a class table
 
     output:
     tuple val(meta), path("${prefix}.consensus.tsv"),                emit: consensus
@@ -26,13 +28,15 @@ process COMBINEPVALUES {
     task.ext.when == null || task.ext.when
 
     script:
-    def args = task.ext.args ?: ''                // --method ebm|acat --fdr 0.1 [--skip-acat]
+    def args = task.ext.args ?: ''                // --method ebm|acat --fdr 0.1 [--skip-acat] [--fdr-scope class|cohort]
+    def classes_arg = classes ? "--classes ${classes}" : ''
     prefix   = task.ext.prefix ?: "${meta.id}"
     """
     combine_pvalues.R \\
         --input ${matched} \\
         --out ${prefix}.consensus.tsv \\
         --versions combinepvalues.versions.tsv \\
+        ${classes_arg} \\
         ${args}
     """
 

@@ -280,6 +280,8 @@ def resolveReferences() {
         ccre_v4_bed         : pickRef(sheet, 'ccre_v4_bed', 'ccre_v4_bed'),
         ccre_celltype_dir   : pickRef(sheet, 'ccre_celltype_dir', 'ccre_celltype_dir'),
     ]
+    // the datasheet's class table describes the datasheet's catalogue: not used with an explicit --elements_bed
+    refs.element_classes = params.element_classes ?: (params.elements_bed ? null : pickRef(sheet, 'element_classes', 'element_classes'))
     // checksum of the datasheet's V4 file; not applied to an explicit --ccre_v4_bed
     refs.ccre_v4_md5 = params.ccre_v4_bed ? null : sheet.ccre_v4_md5
     // FASTA and its companions

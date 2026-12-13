@@ -1,0 +1,99 @@
+nextflow_pipeline {
+
+    name "Test the scope of the FDR (--fdr_scope, --element_classes)"
+    script "../main.nf"
+    tag "pipeline"
+    tag "fdr_scope"
+
+    // -profile test has no class table (its --elements_bed is not the datasheet catalogue), so the
+    // other pipeline tests run with the cohort scope. Here the SYNTH-TERT elements get classes
+    // (tests/data/element_classes/synth_tert.tsv: TERT_promoter_fixture promCore; elem_A, elem_B,
+    // elem_E enhancer; elem_C, elem_D lncrna) and the default --fdr_scope class applies.
+    test("-profile test --element_classes: q-values within each class") {
+
+        when {
+            params {
+                outdir          = "$outputDir"
+                element_classes = "${projectDir}/tests/data/element_classes/synth_tert.tsv"
+            }
+        }
+
+        then {
+            def table = { f -> def l = path(f).readLines(); def c = l[0].tokenize('\t'); l.drop(1).collect { r -> [ c, r.split('\t', -1).toList() ].transpose().collectEntries() } }
+            def cons     = table("$outputDir/consensus/SYNTH-TERT.consensus.tsv")
+            def evidence = table("$outputDir/evidence/SYNTH-TERT.driver_evidence.tsv")
+            // Benjamini-Hochberg written out here, independent of p.adjust in bin/combine_pvalues.R
+            def bh = { List p ->
+                def n = p.size()
+                def q = new Double[n]
+                double run = 1.0d
+                (0..<n).toList().sort { a, b -> p[b] <=> p[a] }.eachWithIndex { i, r -> run = Math.min(run, p[i] * n / (n - r)); q[i] = run }
+                q as List
+            }
+            def near    = { String s, double x -> Math.abs((s as double) - x) <= 1e-9 * Math.abs(x) }
+            def matches = { List rows, String qcol -> [ rows, bh(rows.collect { r -> r.ebm_p as double }) ].transpose().every { r, q -> near(r[qcol], q) } }
+            def classes = [ TERT_promoter_fixture: 'promCore', elem_A: 'enhancer', elem_B: 'enhancer', elem_E: 'enhancer', elem_C: 'lncrna', elem_D: 'lncrna' ]
+            assert workflow.success
+            assertAll(
+                { assert cons.collectEntries { r -> [ r.element_id, r.element_class ] } == classes },
+                { assert cons.every { r -> r.fdr_scope == 'class' && r.combination_method == 'ebm' && r.consensus_q == r.ebm_q } },
+                { assert cons.groupBy { r -> r.element_class }.every { cl, rows -> matches(rows, 'consensus_q') && rows.every { r -> (r.n_class_tested as int) == rows.size() } } },
+                { assert matches(cons, 'consensus_q_pooled') },
+                { assert cons.every { r -> (r.is_consensus == 'True') == ((r.consensus_q as double) < 0.1) } },
+                { assert cons.find { r -> r.element_id == 'TERT_promoter_fixture' }.is_consensus == 'True' },
+                // the evidence table names the class and keeps the cohort-wide q-value
+                { assert evidence.findAll { r -> r.evidence_item == 'element_class' }.collectEntries { r -> [ r.element_id, r.value ] }.every { id, cl -> classes[id] == cl } },
+                { assert evidence.find { r -> r.evidence_item == 'element_class' && r.element_id == 'TERT_promoter_fixture' }.unit == 'label' },
+                { assert evidence.findAll { r -> r.evidence_item == 'consensus_q_pooled' }.every { r -> def q = cons.find { c -> c.element_id == r.element_id }.consensus_q_pooled as double; Math.abs((r.value as double) - q) <= 1e-5 * q } },
+                { assert evidence.any { r -> r.evidence_item == 'consensus_q_pooled' && r.element_id == 'TERT_promoter_fixture' && r.status == 'significant' } },
+                { assert !workflow.stdout.any { line -> line.contains('FDR_SCOPE_NO_CLASS_TABLE') } },
+                { assert snapshot(
+                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
+                    removeNextflowVersion("$outputDir/pipeline_info/noncodingdrivers_software_mqc_versions.yml")
+                ).match() }
+            )
+        }
+    }
+
+    // The same class table with --fdr_scope cohort: the q-values of the run without a table; the class is reported
+    test("-profile test --element_classes --fdr_scope cohort") {
+
+        when {
+            params {
+                outdir          = "$outputDir"
+                element_classes = "${projectDir}/tests/data/element_classes/synth_tert.tsv"
+                fdr_scope       = 'cohort'
+            }
+        }
+
+        then {
+            def table = { f -> def l = path(f).readLines(); def c = l[0].tokenize('\t'); l.drop(1).collect { r -> [ c, r.split('\t', -1).toList() ].transpose().collectEntries() } }
+            def cons     = table("$outputDir/consensus/SYNTH-TERT.consensus.tsv")
+            def evidence = table("$outputDir/evidence/SYNTH-TERT.driver_evidence.tsv")
+            assert workflow.success
+            assertAll(
+                { assert cons.size() == 6 },
+                { assert cons.every { r -> r.fdr_scope == 'cohort' && r.n_class_tested == '6' && r.consensus_q_pooled == r.consensus_q && r.element_class != 'NA' } },
+                { assert !evidence.any { r -> r.evidence_item in [ 'consensus_q_pooled', 'element_class' ] } }
+            )
+        }
+    }
+
+    // Class scope needs every tested element in the table: elem_E is missing
+    test("-profile test --element_classes without a tested element") {
+
+        when {
+            params {
+                outdir          = "$outputDir"
+                element_classes = "${projectDir}/tests/data/element_classes/synth_tert_incomplete.tsv"
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert (workflow.stdout + workflow.stderr).any { line -> line.contains('1 tested element(s) have no class') } }
+            )
+        }
+    }
+}

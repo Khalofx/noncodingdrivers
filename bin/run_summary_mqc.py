@@ -13,7 +13,9 @@ WHAT IT REPORTS, and what it deliberately does not.
   each caller wrote. When a caller is reported alongside (its p-values are carried in
   the consensus table but not combined; --consensus-callers names the combined ones),
   a caller-roles table labels every caller combined or reported alongside. With every
-  caller combined (the default) that section is not written.
+  caller combined (the default) that section is not written. When the q-values were
+  computed within element classes (fdr_scope = class in the consensus table), a table
+  gives the tested and significant elements per class.
 
   It does NOT rank candidates, does not name a "top hit", and does not describe any
   element as a driver. A QC report answers "did this run behave sensibly?", not
@@ -170,11 +172,17 @@ def main():
             "significant_one_caller": {"title": "Significant, one caller p<0.05", "format": "{:,.0f}",
                                        "description": "significant elements carried by a single combined caller (the others p >= 0.05 or not tested)"},
         }
+    # scope of the Benjamini-Hochberg correction (COMBINEPVALUES; absent in older tables = cohort)
+    scopes = sorted({r.get("fdr_scope", "") for r in rows} - {"", "NA"})
+    class_scope = scopes == ["class"]
     p = os.path.join(a.outdir, "%s_noncodingdrivers_overview_mqc.yaml" % S)
     write_section(
         p, "noncodingdrivers_overview", "noncodingdrivers: run overview",
-        "Counts describing this run. 'Significant' means combined q (%s) below %g across the "
-        "full element catalogue -- a statistical threshold, not a driver call." % (method, a.fdr),
+        ("Counts describing this run. 'Significant' means combined q (%s) below %g within the "
+         "element's class (Benjamini-Hochberg per element class) -- a statistical threshold, not a driver call."
+         if class_scope else
+         "Counts describing this run. 'Significant' means combined q (%s) below %g across the "
+         "full element catalogue -- a statistical threshold, not a driver call.") % (method, a.fdr),
         "table", {S: overview},
         headers={
             "elements_tested": {"title": "Elements tested", "format": "{:,.0f}"},
@@ -184,6 +192,30 @@ def main():
             **support_headers,
         })
     written.append(p)
+
+    # ---------------- 1b. per element class (class-scoped FDR only) -----------
+    # One Benjamini-Hochberg list per class: how long each list is and how many of its
+    # elements are below the threshold. Counts only, no element is named.
+    if class_scope and has_q:
+        per = {}
+        for r, q in qs:
+            c = per.setdefault(r.get("element_class", "NA"), {"elements_tested": 0, "significant": 0})
+            if q is not None:
+                c["elements_tested"] += 1
+                c["significant"] += 1 if q < a.fdr else 0
+        p = os.path.join(a.outdir, "%s_noncodingdrivers_fdr_classes_mqc.yaml" % S)
+        write_section(
+            p, "noncodingdrivers_fdr_classes", "noncodingdrivers: elements per class",
+            "The q-values of this run are Benjamini-Hochberg within each element class (--fdr_scope class). "
+            "Elements with a combined q-value and elements below %g per class. Each class is its own list at this "
+            "threshold, so a run can hold more false elements than under one cohort-wide list "
+            "(consensus_q_pooled in the consensus table)." % a.fdr,
+            "table", {"%s: %s" % (S, c): per[c] for c in sorted(per)},
+            headers={
+                "elements_tested": {"title": "Elements with a q-value", "format": "{:,.0f}"},
+                "significant": {"title": "Significant (q<%g)" % a.fdr, "format": "{:,.0f}"},
+            })
+        written.append(p)
 
     # ---------------- 2. per-caller coverage ----------------------------------
     # The most useful QC number the pipeline has: a caller that silently tested far

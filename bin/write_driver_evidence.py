@@ -10,6 +10,8 @@ its mutations, and native for items computed from the GRCh38 resources alone (ca
 Elements written (--scope): nominal = any caller or combination p < 0.01 or consensus_q < 0.25
 (the entry rule of the lowest downstream tier; < --fdr when --fdr is above 0.25, so every
 significant element is written); all = every element of the consensus table.
+When the consensus table was computed within element classes (fdr_scope = class), two more rows per
+element: consensus_q_pooled (Benjamini-Hochberg over the whole cohort) and element_class (label).
 Statuses: significant | not_significant (consensus_q and caller q against --fdr), observed,
 not_tested (NA p), flagged | not_flagged (mask fractions above --mask-fraction, germline share
 above it), pass | fail | not_applied (post-filters), the null-calibration band status, and
@@ -274,6 +276,7 @@ def main():
     else:
         sig = pd.to_numeric(cons["consensus_q"], errors="coerce") < args.fdr
     layers, fills = layer_rows(args, list(cons.loc[sig, "element_id"]))
+    class_scope = "fdr_scope" in cons.columns and len(cons) > 0 and (cons["fdr_scope"] == "class").all()
 
     rows = []
 
@@ -299,6 +302,11 @@ def main():
             # agreement of the combined callers (descriptive; COMBINEPVALUES writes both columns)
             add(eid, "caller_support", pd.to_numeric(r["n_nominal_callers"], errors="coerce"), str(r["caller_support"]),
                 fmt(SUPPORT_NOMINAL_P))
+        if class_scope:
+            # consensus_q above is Benjamini-Hochberg within the element's class: the cohort-wide value and the class
+            v = pd.to_numeric(r["consensus_q_pooled"], errors="coerce")
+            add(eid, "consensus_q_pooled", v, "not_tested" if pd.isna(v) else ("significant" if v < args.fdr else "not_significant"), fmt(args.fdr))
+            add(eid, "element_class", str(r["element_class"]), "observed")
         if cl is not None:
             # elements below OncodriveCLUSTL's mutation cutoff are not in its table: not tested
             cr = cl.loc[eid] if eid in cl.index else None

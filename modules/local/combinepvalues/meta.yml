@@ -40,6 +40,11 @@ input:
         description: Element-anchored table with element_id and one p_<caller> (and q_<caller>) column per primary caller
         pattern: "*.tsv"
         ontologies: []
+  - classes:
+      type: file
+      description: Optional class table (tab-separated, header `element_id`, `element_class`); with it the q-values are Benjamini-Hochberg within each class unless `--fdr-scope cohort`. `[]` without a table
+      pattern: "*.tsv"
+      ontologies: []
 
 output:
   consensus:
@@ -48,7 +53,7 @@ output:
           description: Cohort meta map
       - "${prefix}.consensus.tsv":
           type: file
-          description: Per-element ebm_p/q, acat_p/q, rra_score/q, vote_count, consensus_q, consensus_rank, is_consensus
+          description: Per-element ebm_p/q, acat_p/q, rra_score/q, vote_count, consensus_q, consensus_rank, is_consensus, element_class, fdr_scope, n_class_tested, consensus_q_pooled
           pattern: "*.consensus.tsv"
           ontologies: []
   ebm_parameters:

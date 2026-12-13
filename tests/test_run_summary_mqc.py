@@ -349,3 +349,44 @@ def test_q_of_exactly_zero_is_significant(tmp_path):
     proc, files = _run(tmp_path, _consensus(tmp_path, rows))
     assert proc.returncode == 0, proc.stderr
     assert _val(_sec(files, "overview"), "significant") == "2"   # the two q = 0 rows; NA is not significant
+
+
+def test_class_scope_adds_a_per_class_table(tmp_path):
+    # fdr_scope = class in the consensus table: tested and significant elements per class; nothing without it
+    hdr = HDR + ["element_class", "fdr_scope"]
+    rows = [
+        {"element_id": "e1", "consensus_q": 0.001, "vote_count": 2, "n_tested_callers": 2, "element_class": "enhancer", "fdr_scope": "class"},
+        {"element_id": "e2", "consensus_q": 0.5,   "vote_count": 0, "n_tested_callers": 2, "element_class": "enhancer", "fdr_scope": "class"},
+        {"element_id": "e3", "consensus_q": 0.05,  "vote_count": 1, "n_tested_callers": 1, "element_class": "promCore", "fdr_scope": "class"},
+        {"element_id": "e4", "consensus_q": "NA",  "vote_count": 0, "n_tested_callers": 1, "element_class": "promCore", "fdr_scope": "class"},
+    ]
+    p = tmp_path / "class.tsv"
+    with open(p, "w") as fh:
+        fh.write("\t".join(hdr) + "\n")
+        for r in rows:
+            fh.write("\t".join(str(r.get(h, "")) for h in hdr) + "\n")
+    proc, files = _run(tmp_path, str(p))
+    assert proc.returncode == 0, proc.stderr
+    sec = _sec(files, "fdr_classes")
+    assert sec is not None and "within each element class" in sec
+    blocks = sec.split("data:")[1]
+    assert '"S1: enhancer":' in blocks and '"S1: promCore":' in blocks
+    enh, prom = blocks.split('"S1: promCore":')
+    assert "elements_tested: 2" in enh and "significant: 1" in enh
+    assert "elements_tested: 1" in prom and "significant: 1" in prom      # the element without a q-value is not counted
+    assert "within the element's class" in _sec(files, "overview")
+    # cohort scope, and tables without the column: no per-class section, the overview text is unchanged
+    for scope in ("cohort", None):
+        for r in rows:
+            r["fdr_scope"] = scope or ""
+        sub = tmp_path / (scope or "no_column")      # its own output folder: sections of an earlier run stay on disk
+        sub.mkdir()
+        with open(p, "w") as fh:
+            use = hdr if scope else HDR
+            fh.write("\t".join(use) + "\n")
+            for r in rows:
+                fh.write("\t".join(str(r.get(h, "")) for h in use) + "\n")
+        proc, files = _run(sub, str(p))
+        assert proc.returncode == 0, proc.stderr
+        assert _sec(files, "fdr_classes") is None
+        assert "across the full element catalogue" in _sec(files, "overview")

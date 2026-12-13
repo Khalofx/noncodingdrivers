@@ -25,6 +25,7 @@ workflow DRIVER_DISCOVERY {
     bgdata_genome  // path or value channel: offline bgdata hg38 genome directory (OncodriveFML and OncodriveCLUSTL), or []
     ch_mappable    // channel: [ val(meta4), path(bed.gz), path(tbi) ]      value channel; used only by MutEnricher
     callers        // list: callers to run, e.g. [ 'activedriverwgs', 'oncodrivefml' ]
+    element_classes // path: class table (element_id, element_class) for the per-class FDR, or [] without one
 
     main:
     // One coordinate row per element id: chrom, first start, last end and the number of catalogue
@@ -78,8 +79,9 @@ workflow DRIVER_DISCOVERY {
         .map { meta, calls, _meta2, coords -> [ meta, calls.sort { f -> f.name } + [ coords ] ] }
     ANCHOR_JOIN(ch_to_join)
 
-    // EBM, ACAT, RRA, votes and BH over the --consensus_callers; --combination_method selects consensus_q
-    COMBINEPVALUES(ANCHOR_JOIN.out.out_file)
+    // EBM, ACAT, RRA, votes and BH over the --consensus_callers; --combination_method selects consensus_q.
+    // BH is within each element class when a class table is given (--fdr_scope class), else over the cohort
+    COMBINEPVALUES(ANCHOR_JOIN.out.out_file, element_classes)
 
     emit:
     coords         = ch_coords                          // channel: [ val(meta2), path(coords) ]

@@ -1,0 +1,10 @@
+element_id	chrom	start	end	p_activedriverwgs	q_activedriverwgs
+e1	chr1	100	200	0.001	0.009
+e2	chr1	300	400	0.002	0.009
+e3	chr1	500	600	0.003	0.009
+e4	chr1	700	800	0.6	0.771428571428571
+e5	chr1	900	1000	0.9	0.95
+x1	chr2	100	200	0.04	0.09
+x2	chr2	300	400	0.5	0.75
+x3	chr2	500	600	0.95	0.95
+s1	chr3	100	200	0.08	0.144

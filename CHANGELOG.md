@@ -175,6 +175,18 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
   (lambda up to 1.27, limit 1.2) and the liver hits gained with indels are mostly known targets of a
   transcription-associated indel process. OncodriveCLUSTL, MutEnricher and the annotation steps keep
   using SNVs only (`docs/usage.md`, Insertions and deletions).
+- FDR within element classes: `--fdr_scope class` (new default) computes the Benjamini-Hochberg
+  q-values (`ebm_q`, `acat_q`, `rra_q`, `consensus_q`) within each element class of the cohort, as
+  Rheinbay et al. (2020) controlled the FDR within each element type; `--fdr_scope cohort` keeps one
+  list over all elements (the behaviour until now). The class of each element comes from
+  `--element_classes` (TSV `element_id`, `element_class`); the datasheet (`1.4.0`) supplies the table
+  of the default catalogue, written by the catalogue recipe. Without a table the run uses `cohort`
+  and logs `FDR_SCOPE_NO_CLASS_TABLE`. The consensus table gains four closing columns
+  (`element_class`, `fdr_scope`, `n_class_tested`, `consensus_q_pooled`); without them a table
+  computed with `cohort` is byte-identical to the earlier one. `q_postfilter`, the null calibration
+  and the MultiQC run summary follow the scope; under `class` the evidence table adds
+  `consensus_q_pooled` and `element_class`. Each class is its own list, so a run can hold more false
+  elements than under `cohort` (calibration in `docs/validation.md`).
 - Indel-process check (`--test_indels` with a GENCODE GTF; module `INDELPROCESS`, `bin/indel_process.py`):
   the per-gene test of PCAWG for localized indel hypermutation (share of 2-5-base indels and indel
   rate against all protein-coding and lncRNA genes, binomial tests, q < 0.1 in both; Rheinbay et al.
