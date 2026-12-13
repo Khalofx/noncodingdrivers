@@ -106,7 +106,10 @@ Departures from Rheinbay et al.: no coding-sequence elements (the pipeline tests
 elements only); no MiTranscriptome lncRNAs and no conservation-or-expression filter for lncRNAs, so
 the lncRNA set is broader; no separate Rfam or snoRNAdb small-RNA import and no candidate novel
 miRNAs; no promoter elements for small-RNA genes (Rheinbay et al. had an RMRP promoter because
-GENCODE v19 annotated RMRP as a lincRNA; GENCODE v50 annotates it as a small RNA); enhancers come
+GENCODE v19 annotated RMRP as a lincRNA; GENCODE v50 annotates it as a small RNA); a lncRNA promoter
+core that lies inside a protein-coding UTR is removed by the subtraction order, as in the recipe,
+so such a lncRNA has no promoter element (example: ENSG00000230163, RP5-997D16.2 in Rheinbay et
+al., inside the SMIM12 3′UTR); enhancers come
 from the Regulatory Build trimmed to cCREs rather than from Roadmap ChromHMM enhancers and DNase I
 peaks. The choice of this catalogue over the Regulatory Build catalogue, and its benchmark, are in
 `docs/validation.md`.
