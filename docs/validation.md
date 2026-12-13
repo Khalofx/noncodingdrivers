@@ -462,6 +462,13 @@ the 50 kb scale (CTCF-site hypermutation, APOBEC hairpins, mapping artefacts suc
 elements above): those are what the variant flags and post-filters report. Cost: one observed run
 per replicate (Liver-HCC-public with 3 replicates: 10 h, 1,773 CPU-h on Karakoram).
 
+**The `excluded_for_inflation` label is advisory.** The pipeline does not remove a labelled method
+from the combination; `docs/usage.md` gives the re-run that does. In the 57 calibration tables
+produced up to December 2026 (repeats of a run included), no combined caller and no combination
+received the label: ActiveDriverWGS, EBM and ACAT were `conservative` in all of them, and
+OncodriveFML was `within_band` in 56 and `conservative` in one. The only assignment was the former
+OncodriveCLUSTL summary described under "Opt-in callers" below, which was no verdict.
+
 **Test profile.** The SYNTH-TERT fixture carries a chrM row, while the test FASTA covers chr5:1-1.4
 Mb: the first test-profile run showed that the sites VCF for the gnomAD lookup must leave out
 contigs absent from the FASTA index (bcftools sort stops on an undeclared contig). Fixed before

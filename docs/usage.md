@@ -202,6 +202,32 @@ very small p-value, so a consensus element with `one_caller` rests on a single c
 a closer look before it is interpreted. The column is descriptive: it changes no q-value and no
 call.
 
+### Background models
+
+Every caller estimates what is expected without selection from the neighbourhood of the element
+itself:
+
+- ActiveDriverWGS compares the element with its +/- 50 kb flanks, with trinucleotide context as a
+  covariate.
+- OncodriveFML compares the functional-impact scores of the observed mutations with those of
+  mutations simulated inside the same element.
+- OncodriveCLUSTL compares the observed clustering with a local, trinucleotide-matched simulation.
+
+The pipeline has no caller that predicts the background rate across the genome from covariates
+such as replication timing, chromatin state or expression. Two tools of that kind were examined in
+December 2026 and not added: Dig (Sherman et al. 2022,
+[doi:10.1038/s41587-022-01353-8](https://doi.org/10.1038/s41587-022-01353-8)) publishes its
+mutation-rate maps and annotation files for hg19, and
+[fishHook](https://github.com/mskilab-org/fishHook) fits a regression on covariate tracks that the
+user supplies. A covariate set chosen for this pipeline would be a model of its own, to be
+validated as such, and the pipeline runs published methods as published.
+
+A mutational process that acts on an element and not on its flanks can therefore look like
+selection to the local models. The variant flags, the post-filter flags and, with `--test_indels`,
+the indel-process check report the known cases
+([Flags, evidence and null calibration](#flags-evidence-and-null-calibration),
+[Insertions and deletions](#insertions-and-deletions)); they do not replace a covariate model.
+
 ### Scope of the FDR
 
 `--fdr_scope` sets the list over which Benjamini–Hochberg is applied:
@@ -379,7 +405,14 @@ None of these options filters a mutation or changes a p- or q-value; they add fi
   false-positive-rate check per null replicate instead (`null_fpr.tsv`). The neutral copies hold the
   SNVs, each moved to the same trinucleotide within +/- `--null_window` bases, and with
   `--test_indels` the insertions and deletions too (see
-  [Insertions and deletions](#insertions-and-deletions)).
+  [Insertions and deletions](#insertions-and-deletions)). A method with a null replicate above the
+  band is labelled `excluded_for_inflation` in `null_calibration.tsv` and in the evidence table.
+  The label is advisory: nothing is removed from the combination. To combine without a labelled
+  caller, repeat the command with `-resume` and name the other callers in `--consensus_callers`,
+  for example `--consensus_callers activedriverwgs`; the caller results are taken
+  from the cache, and the combination and the steps after it run again.
+  When the label is on a combination (`ebm` or `acat`) and not on a caller, `--combination_method`
+  selects the other combination.
 
 ## Annotation layers
 
