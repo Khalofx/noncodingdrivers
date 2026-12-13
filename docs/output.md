@@ -133,7 +133,11 @@ callers on a neutral copy of the cohort and costs about as much as the observed 
 number of elements at q < `--fdr_threshold` in the null runs first: any element there is a false
 positive under the null. A method is `excluded_for_inflation` when a null replicate's `lambda` is
 above the upper bound of `--null_lambda_band`; a `lambda` below the lower bound is reported as
-`conservative` (less power, no false positives). ActiveDriverWGS, and the EBM and ACAT combinations
+`conservative` (less power, no false positives). The `excluded_for_inflation` label is advisory:
+the pipeline does not remove a labelled method, and no p-value, q-value or call changes. It is
+written in `null_calibration.tsv` and in the evidence table only. To obtain a consensus without a
+labelled caller, run again with the other callers named in `--consensus_callers`
+([usage](usage.md#flags-evidence-and-null-calibration)). ActiveDriverWGS, and the EBM and ACAT combinations
 that include it, have a null `lambda` near 0.5 by construction (one-sided count test; see
 `docs/validation.md`). OncodriveCLUSTL (`--run_oncodriveclustl`) tests only elements with an
 observed cluster, a data-dependent subset, so the median-p `lambda` is not defined for it: it has no
