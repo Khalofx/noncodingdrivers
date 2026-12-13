@@ -102,14 +102,45 @@ none; 8 of the 16 matched elements are recovered (EBM AUC 0.900 clean, 0.833 map
 process-confounded). Each published element was tested in a cohort of its own tumour type; the six
 misses (EBM) and their likely causes:
 
-| Element      | Cohort  | Tier               | Mutated patients (ours / Rheinbay) | EBM q | Likely cause                                                                                                                                        |
-| ------------ | ------- | ------------------ | ---------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ZSWIM6       | MELA-AU | clean              | 5 / 11                             | 0.27  | fewer patients (65 kept of 70 public melanomas; Rheinbay et al. had 107, 37 of them controlled-access); ActiveDriverWGS alone q 0.046, ACAT q 0.071 |
-| IFI44L       | LIRI-JP | clean              | 4 / 8                              | 0.41  | fewer patients, and a promoter core of 2,062 bp (multiple start sites) against 921 bp                                                               |
-| RP5-997D16.2 | PRAD-CA | clean              | 3 / 3                              | 1.0   | no lncRNA promoter element covers it; the mutations fall in a 5.3 kb SMIM12 3′UTR; Rheinbay et al. q 0.043                                          |
-| RMRP         | LIRI-JP | mapping artefact   | 6 / 8                              | 1.0   | no small-RNA promoter elements: the recurrent RMRP promoter mutations (chr9:35,658,044-46) lie in a 66 bp interval assigned to no element           |
-| RMRP         | MELA-AU | mapping artefact   | 7 / 7                              | 0.59  | as above; the mutations split over the CCDC107 promoter core, the unassigned interval and the RMRP gene body                                        |
-| G025135      | CLLE-ES | process-confounded | 0 / 4                              | 1.0   | a MiTranscriptome lncRNA, absent from GENCODE, so not in the catalogue                                                                              |
+| Element      | Cohort  | Tier               | Mutated patients (ours / Rheinbay)                     | EBM q | Likely cause                                                                                                                                                                                                                                         |
+| ------------ | ------- | ------------------ | ------------------------------------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ZSWIM6       | MELA-AU | clean              | 5 / 11                                                 | 0.27  | fewer patients (65 kept of 70 public melanomas; Rheinbay et al. had 107, 37 of them controlled-access); ActiveDriverWGS alone q 0.046, ACAT q 0.071                                                                                                  |
+| IFI44L       | LIRI-JP | clean              | 4 / 8                                                  | 0.41  | fewer patients, and a promoter core of 2,062 bp (multiple start sites) against 921 bp                                                                                                                                                                |
+| RP5-997D16.2 | PRAD-CA | clean              | 3 / 3                                                  | 1.0   | the lncRNA (ENSG00000230163) is in GENCODE v50 and passes the lncRNA filters, but its promoter core lies wholly inside the SMIM12 3′UTR and is removed by the subtraction order, so the mutations fall in that 5.3 kb 3′UTR; Rheinbay et al. q 0.043 |
+| RMRP         | LIRI-JP | mapping artefact   | 6 / 8                                                  | 1.0   | no small-RNA promoter elements: the recurrent RMRP promoter mutations (chr9:35,658,044-46) lie in a 66 bp interval assigned to no element                                                                                                            |
+| RMRP         | MELA-AU | mapping artefact   | 7 / 7                                                  | 0.59  | as above; the mutations split over the CCDC107 promoter core, the unassigned interval and the RMRP gene body                                                                                                                                         |
+| G025135      | CLLE-ES | process-confounded | 4 in the PCAWG region, 0 in our catalogue elements / 4 | 1.0   | a MiTranscriptome lncRNA inside ZFP36L1, absent from GENCODE, so not in the catalogue; the catalogue elements matched to it (ZFP36L1 promoter core and splice sites) cover about 9 bp of the PCAWG region and hold no mutation                       |
+
+**Catalogue gaps: no change (decision of 13 December 2026).** Four of the six misses have a cause in
+the catalogue: no promoter elements for small-RNA genes (RMRP, two cohorts), a lncRNA promoter core
+removed by the subtraction order (RP5-997D16.2) and a lncRNA outside GENCODE (G025135). To see what
+closing each gap would give, each PCAWG region was tested as if it were an element, with
+ActiveDriverWGS alone on the cohort tables of these runs (SNVs; in brackets, with indels of at most
+20 bases). The bound is the p-value an element needs to be significant when it ranks first in its
+class list of that cohort (`--fdr_scope class`; lncRNA promoters for the promoter regions, lncRNAs
+for G025135, and for the 66 bp interval a list as long as the small-RNA class). With other
+significant elements in the class the bound is looser, which changes none of the calls below.
+OncodriveFML and the combination were not run on these regions.
+
+| Region tested as an element                                     | Cohort  | Observed / expected | ActiveDriverWGS p | Bound in its class | Significant      |
+| --------------------------------------------------------------- | ------- | ------------------- | ----------------- | ------------------ | ---------------- |
+| RP5-997D16.2 promoter core (chr1:34,850,494-893)                | PRAD-CA | 2 / 0.06 (3 / 0.06) | 1.1e-03 (1.9e-05) | 3.7e-06            | no               |
+| RMRP promoter, PCAWG region (chr9:35,657,818-8,103)             | LIRI-JP | 6 / 0.15            | 6.5e-09           | 3.7e-06            | yes              |
+| RMRP, the 66 bp without an element (chr9:35,658,020-85)         | LIRI-JP | 4 / 0.03            | 3.1e-08           | 2.0e-05            | yes              |
+| RMRP promoter, PCAWG region                                     | MELA-AU | 3 / 0.23            | 1.4e-03           | 3.7e-06            | no               |
+| G025135, PCAWG region (two blocks, chr14:68,790,513-68,792,875) | CLLE-ES | 3 / 0.09 (4 / 0.12) | 2.5e-05 (1.7e-06) | 3.7e-06            | only with indels |
+| G025135, PCAWG region                                           | MALY-DE | 24 / 0.95           | 1.1e-28           | 3.6e-06            | yes              |
+
+The catalogue was left as it is, for these reasons. The one miss of the clean tier, RP5-997D16.2,
+would stay a miss: PCAWG's own call rested on three mutated patients (q 0.043), and PRAD-CA has the
+same count (two SNVs and one deletion in three patients). The regions that would become significant are
+ones PCAWG itself sets apart: Supplementary Table 6 marks RMRP as a mapping artefact and G025135 as
+an unknown mutational process, and in Lymph-BNHL the G025135 element failed PCAWG's AID filter
+(Supplementary Table 5). PCAWG had no promoter type for small RNAs; its RMRP promoter existed because
+GENCODE v19 annotated RMRP as a lincRNA. Keeping lncRNA promoter bases that lie inside a 3′UTR would
+depart from the subtraction order of the PCAWG recipe. A new catalogue would also need a new null
+calibration and a re-run of every cohort. Regions that no element covers are what an annotation-free
+hotspot pass is for; the pipeline does not have one yet.
 
 **Significant elements (EBM, q < 0.1).** PCAWG-style (Regulatory Build): MELA-AU 211 (68), ESAD-UK 34
 (27), CLLE-ES 13 (8), MALY-DE 80 (77), PRAD-CA 4 (5), LIRI-JP 38 (33), PACA-CA 2 (0). The rise in
