@@ -1,0 +1,4 @@
+element_id	p_activedriverwgs	q_activedriverwgs	p_oncodrivefml	q_oncodrivefml	chrom	start	end	n_fragments	n_tested_callers	ebm_p	ebm_q	acat_p	acat_q	rra_score	rra_q	vote_count	combination_method	consensus_q	consensus_rank	is_consensus	n_nominal_callers	caller_support	element_class	fdr_scope	n_class_tested	consensus_q_pooled
+promCore__TERT	0.01	NA	0.2	NA	chr5	1294989	1295601	1	2	0.012	0.036	NA	NA	NA	NA	1	ebm	0.036	1	True	1	one_caller	promCore	class	3	0.036
+enhancer_E1	0.4	NA	0.6	NA	chr5	1100000	1100500	1	2	0.5	0.75	NA	NA	NA	NA	1	ebm	0.75	2	False	0	no_caller	enhancer	class	3	0.75
+enhancer_E2	0.03	NA	0.2	NA	chr5	1200000	1200400	1	2	0.04	0.06	NA	NA	NA	NA	1	ebm	0.06	3	False	1	one_caller	enhancer	class	3	0.06

@@ -1,0 +1,121 @@
+nextflow_pipeline {
+
+    name "Test pipeline: pooled cohorts (--pooled_cohorts) and the cross-cohort summary"
+    script "../main.nf"
+    tag "pipeline"
+
+    // tests/data/pooled_cohorts: SYNTH-A and SYNTH-B are the two halves (donors D01-D15, D16-D30) of
+    // the test cohort, SYNTH-ALL is the whole cohort. The samplesheet is written here because its
+    // rows need the absolute paths of the tables. The pool SYNTH-AB (selected by cancer type, and
+    // SYNTH-A a second time by name) must therefore equal the cohort SYNTH-ALL.
+    // donor_map.tsv gives D01 (in SYNTH-A) and D16 (in SYNTH-B) the same donor: each is alone in its
+    // own cohort and kept there, and the donor rule over the pool removes D16, as it does in SYNTH-ALL.
+    test("-profile test - a pool of two cohorts equals the merged cohort") {
+
+        when {
+            params {
+                def d     = "${projectDir}/tests/data/pooled_cohorts"
+                def sheet = new File("${outputDir}/input/samplesheet_pools.csv")
+                sheet.parentFile.mkdirs()
+                sheet.text = [
+                    'sample,entry,cohort,cancer_type,assembly,mutations',
+                    "synth_a,mutations,SYNTH-A,SynthHalf,GRCh38,${d}/SYNTH-A.mutations.tsv",
+                    "synth_b,mutations,SYNTH-B,SynthHalf,GRCh38,${d}/SYNTH-B.mutations.tsv",
+                    "synth_all,mutations,SYNTH-ALL,SynthWhole,GRCh38,${d}/SYNTH-ALL.mutations.tsv"
+                ].join('\n') + '\n'
+                outdir         = "$outputDir"
+                input          = sheet.toString()
+                pooled_cohorts = "${d}/pools.csv"
+                donor_map      = "${d}/donor_map.tsv"
+                // The halves hold 15 donors each: the callers test two elements in common there, too
+                // few for the EBM covariance (COMBINEPVALUES stops and names the pair), so ACAT is used
+                combination_method = 'acat'
+            }
+        }
+
+        then {
+            def table   = { f -> def l = path(f).readLines(); def c = l[0].split('\t', -1).toList(); l.drop(1).collect { r -> [ c, r.split('\t', -1).toList() ].transpose().collectEntries() } }
+            def rows    = { cohort -> path("$outputDir/mutations/${cohort}.mutations.tsv").readLines().drop(1).sort() }
+            def cons    = { cohort -> table("$outputDir/consensus/${cohort}.consensus.tsv").collectEntries { r -> [ r.element_id, r ] } }
+            def pool    = cons('SYNTH-AB')
+            def whole   = cons('SYNTH-ALL')
+            def close   = { a, b -> a == b || Math.abs((a as double) - (b as double)) <= 1e-9 * Math.abs(b as double) }
+            def members = table("$outputDir/mutations/SYNTH-AB.pool_members.tsv")
+            def filter  = table("$outputDir/mutations/SYNTH-AB.sample_filter.tsv")
+            def kept_b  = table("$outputDir/mutations/SYNTH-B.sample_filter.tsv").collectEntries { r -> [ r.sample, r.kept ] }
+            def elems   = table("$outputDir/cross_cohort/cross_cohort_elements.tsv")
+            def longt   = table("$outputDir/cross_cohort/cross_cohort_long.tsv")
+            assert workflow.success
+            assertAll(
+                // the pool's table holds the rows of the merged cohort (463 rows without the 15 of D16)
+                { assert rows('SYNTH-AB') == rows('SYNTH-ALL') && rows('SYNTH-AB').size() == 448 },
+                // donor rule over the pool: D16 is kept in its own cohort and removed in the pool; no hypermutator rule in the pool
+                { assert kept_b.D16 == 'true' },
+                { assert filter.size() == 30 && filter.every { r -> r.rule == 'none' } },
+                { assert filter.findAll { r -> r.kept == 'false' }.collect { r -> [ r.sample, r.removed_by ] } == [ [ 'D16', 'donor' ] ] },
+                // SYNTH-A is named twice (cancer type, then cohort) and counts once
+                { assert members.collect { r -> [ r.pool, r.cohort, r.cancer_type, r.selected_by ] } ==
+                         [ [ 'SYNTH-AB', 'SYNTH-A', 'SynthHalf', 'cancer_type' ], [ 'SYNTH-AB', 'SYNTH-B', 'SynthHalf', 'cancer_type' ] ] },
+                // same elements and the same p-values as the merged cohort
+                { assert pool.keySet() == whole.keySet() && pool.size() > 0 },
+                { assert pool.every { id, r -> close(r.p_activedriverwgs, whole[id].p_activedriverwgs) } },
+                { assert pool.every { id, r -> close(r.p_oncodrivefml, whole[id].p_oncodrivefml) } },
+                { assert pool.every { id, r -> r.is_consensus == whole[id].is_consensus } },
+                // the pool is treated like a cohort by the later steps
+                { assert path("$outputDir/evidence/SYNTH-AB.driver_evidence.tsv").exists() },
+                { assert path("$outputDir/candidates/SYNTH-AB.candidates.tsv").exists() },
+                // cross-cohort summary: three cohorts and one pool; the planted TERT promoter is found in the whole cohort and in the pool
+                { assert elems.every { r -> r.n_cohorts == '3' && r.n_pools == '1' } },
+                { assert elems.find { r -> r.element_id == 'TERT_promoter_fixture' }.with { r -> 'SYNTH-ALL' in r.cohorts_significant.tokenize(',') && r.pools_significant == 'SYNTH-AB' && r.pooling_status == 'cohort_and_pool' } },
+                { assert longt.findAll { r -> r.cohort == 'SYNTH-AB' }.every { r -> r.cohort_type == 'pool' && r.pool_members == 'SYNTH-A,SYNTH-B' } },
+                { assert longt.size() == elems.size() * 4 },
+                { assert new File("$outputDir/multiqc/multiqc_data").list().any { name -> name.contains('cross_cohort') } },
+                // software versions (versions.yml of the run, Nextflow version removed)
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/noncodingdrivers_software_mqc_versions.yml")).match() }
+            )
+        }
+    }
+
+    // Every POOL_* check stops the run before any task
+    [
+        [ 'pools_unknown.csv',      'POOL_UNKNOWN_MEMBER', "cohort 'SYNTH-Z' is not in the samplesheet" ],
+        [ 'pools_unknown_type.csv', 'POOL_UNKNOWN_MEMBER', "no cohort of the samplesheet has cancer_type 'NoSuchType'" ],
+        [ 'pools_clash.csv',        'POOL_NAME_CLASH', 'SYNTH-ALL' ],
+        [ 'pools_small.csv',        'POOL_TOO_SMALL', 'SYNTH-AB' ],
+        [ 'pools_both.csv',         'POOL_ROW_AMBIGUOUS', 'both' ],
+        [ 'pools_neither.csv',      'POOL_ROW_AMBIGUOUS', 'neither' ],
+        [ 'pools_duplicate.csv',    'POOL_DUPLICATE_MEMBERS', 'SYNTH-AB and SYNTH-HALVES' ],
+        [ 'pools_mixed.csv',        'POOL_CANCER_TYPE_MIXED', 'SYNTH-B' ]
+    ].each { pools, code, detail ->
+
+        test("--pooled_cohorts - ${pools} stops before any task (${code})") {
+
+            when {
+                params {
+                    def d     = "${projectDir}/tests/data/pooled_cohorts"
+                    def sheet = new File("${outputDir}/input/samplesheet_pools.csv")
+                    sheet.parentFile.mkdirs()
+                    // pools_mixed.csv: only one of the two rows of SYNTH-B carries the cancer type
+                    sheet.text = [
+                        'sample,entry,cohort,cancer_type,assembly,mutations',
+                        "synth_a,mutations,SYNTH-A,SynthHalf,GRCh38,${d}/SYNTH-A.mutations.tsv",
+                        "synth_b,mutations,SYNTH-B,SynthHalf,GRCh38,${d}/SYNTH-B.mutations.tsv",
+                        "synth_all,mutations,SYNTH-ALL,SynthWhole,GRCh38,${d}/SYNTH-ALL.mutations.tsv"
+                    ].plus(pools == 'pools_mixed.csv' ? [ "synth_b2,mutations,SYNTH-B,,GRCh38,${d}/SYNTH-A.mutations.tsv" ] : []).join('\n') + '\n'
+                    outdir         = "$outputDir"
+                    input          = sheet.toString()
+                    pooled_cohorts = "${d}/${pools}"
+                }
+            }
+
+            then {
+                assertAll(
+                    { assert workflow.failed },
+                    { assert workflow.trace.tasks().size() == 0 },
+                    { assert (workflow.stdout + workflow.stderr).any { line -> line.contains(code) } },
+                    { assert (workflow.stdout + workflow.stderr).any { line -> line.contains(detail) } }
+                )
+            }
+        }
+    }
+}

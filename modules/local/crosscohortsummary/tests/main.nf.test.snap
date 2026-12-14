@@ -1,0 +1,221 @@
+{
+    "two cohorts and their pool - stub": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "cross_cohort_elements.tsv:md5,6f749bf21986cc0dd7b9686eaf3c2406"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "cross_cohort_long.tsv:md5,819466dfb4bfbf245e0f076d7ddded6a"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "noncodingdrivers_cross_cohort_mqc.yaml:md5,474d3f980166ab65c3709eda0aee3097"
+                    ]
+                ],
+                "3": [
+                    [
+                        "CROSSCOHORTSUMMARY",
+                        "python",
+                        "3.11.14"
+                    ]
+                ],
+                "elements": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "cross_cohort_elements.tsv:md5,6f749bf21986cc0dd7b9686eaf3c2406"
+                    ]
+                ],
+                "long_table": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "cross_cohort_long.tsv:md5,819466dfb4bfbf245e0f076d7ddded6a"
+                    ]
+                ],
+                "mqc": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "noncodingdrivers_cross_cohort_mqc.yaml:md5,474d3f980166ab65c3709eda0aee3097"
+                    ]
+                ],
+                "versions_python": [
+                    [
+                        "CROSSCOHORTSUMMARY",
+                        "python",
+                        "3.11.14"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-13T20:38:46.925288124",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    },
+    "two cohorts and their pool": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "cross_cohort_elements.tsv:md5,9bc279b3ed9da328bdd776c5c43b249f"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "cross_cohort_long.tsv:md5,712298e3b5dc21530c6da32bc74ad77b"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "noncodingdrivers_cross_cohort_mqc.yaml:md5,a1141ba1c6d46413ce01a784cf0e49db"
+                    ]
+                ],
+                "3": [
+                    [
+                        "CROSSCOHORTSUMMARY",
+                        "python",
+                        "3.11.14"
+                    ]
+                ],
+                "elements": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "cross_cohort_elements.tsv:md5,9bc279b3ed9da328bdd776c5c43b249f"
+                    ]
+                ],
+                "long_table": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "cross_cohort_long.tsv:md5,712298e3b5dc21530c6da32bc74ad77b"
+                    ]
+                ],
+                "mqc": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "noncodingdrivers_cross_cohort_mqc.yaml:md5,a1141ba1c6d46413ce01a784cf0e49db"
+                    ]
+                ],
+                "versions_python": [
+                    [
+                        "CROSSCOHORTSUMMARY",
+                        "python",
+                        "3.11.14"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-13T20:39:02.264829423",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    },
+    "two cohorts without a pool": {
+        "content": [
+            {
+                "0": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "cross_cohort_elements.tsv:md5,37836a3b57e8aaeb7e13cc94ba2cf31d"
+                    ]
+                ],
+                "1": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "cross_cohort_long.tsv:md5,4a552138d7618c9287ba564d967f103d"
+                    ]
+                ],
+                "2": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "noncodingdrivers_cross_cohort_mqc.yaml:md5,22feef9bc439f2100a2571f2fb830c61"
+                    ]
+                ],
+                "3": [
+                    [
+                        "CROSSCOHORTSUMMARY",
+                        "python",
+                        "3.11.14"
+                    ]
+                ],
+                "elements": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "cross_cohort_elements.tsv:md5,37836a3b57e8aaeb7e13cc94ba2cf31d"
+                    ]
+                ],
+                "long_table": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "cross_cohort_long.tsv:md5,4a552138d7618c9287ba564d967f103d"
+                    ]
+                ],
+                "mqc": [
+                    [
+                        {
+                            "id": "cross_cohort"
+                        },
+                        "noncodingdrivers_cross_cohort_mqc.yaml:md5,22feef9bc439f2100a2571f2fb830c61"
+                    ]
+                ],
+                "versions_python": [
+                    [
+                        "CROSSCOHORTSUMMARY",
+                        "python",
+                        "3.11.14"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-13T20:39:19.09120222",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    }
+}

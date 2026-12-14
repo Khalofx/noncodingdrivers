@@ -23,6 +23,17 @@
                     "help_text": "Comma-separated file with a header row and the columns sample, entry, cohort, cancer_type, assembly, mutations, vcf, index and maf (see the usage documentation). Rows sharing a cohort are merged into one cohort table.",
                     "fa_icon": "fas fa-file-csv"
                 },
+                "pooled_cohorts": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_pooled_cohorts.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "description": "CSV that defines pooled cohorts: header pool,cohort,cancer_type; each row names one member of a pool, either a cohort or a cancer_type of the samplesheet.",
+                    "help_text": "A pooled cohort is analysed like a cohort, next to its member cohorts: its mutation table is the members' tables after their own sample filters, with the donor rule applied over the whole pool and no second hypermutator rule. Pools may overlap. Each pool adds a full run of the callers. Not set: no pooled cohort.",
+                    "fa_icon": "fas fa-object-group"
+                },
                 "outdir": {
                     "type": "string",
                     "format": "directory-path",

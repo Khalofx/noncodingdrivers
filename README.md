@@ -29,7 +29,8 @@ In the metro map, white stations run by default and grey stations are opt-in.
 1. Input harmonisation: an assembly check of every row against its declared build (EBI
    vcf_assembly_checker), contig renaming, MAF conversion (maf2vcf.pl), an opt-in GRCh37/hg19 to
    GRCh38 liftover (Picard LiftoverVcf), normalisation and PASS filtering (bcftools), and one
-   mutation table per cohort.
+   mutation table per cohort. Optional pooled cohorts (`--pooled_cohorts`): groups of cohorts
+   that are also analysed together, in the same run.
 2. Driver discovery on a PCAWG-style catalogue of non-coding elements rebuilt on GRCh38 (GENCODE
    promoters, UTRs, splice sites, lncRNAs and small RNAs, miRBase miRNAs, and Ensembl Regulatory
    Build enhancers, CTCF, open chromatin and TF sites):
@@ -52,7 +53,8 @@ In the metro map, white stations run by default and grey stations are opt-in.
 8. Optional context layers, each with its own tables: exact matches in the user's own COSMIC
    Non-Coding Variants file, cancer gene-list labels (e.g. the Cancer Gene Census), ENCODE-rE2G
    enhancer-gene links for the chosen tissues and SCREEN Registry V4 cCRE classes.
-9. A MultiQC run summary.
+9. A MultiQC run summary and, for a run with two or more cohorts, a cross-cohort summary of where
+   each significant element is significant.
 
 ## Usage
 

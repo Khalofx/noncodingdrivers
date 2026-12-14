@@ -31,6 +31,14 @@ include { WRITEDRIVEREVIDENCE               } from '../modules/local/writedriver
 include { enhancerGeneFiles                 } from '../subworkflows/local/utils_nfcore_noncodingdrivers_pipeline'
 include { ccreCelltypeFiles                 } from '../subworkflows/local/utils_nfcore_noncodingdrivers_pipeline'
 include { CONTEXT_LAYERS                    } from '../subworkflows/local/context_layers'
+// Pooled cohorts and the cross-cohort summary (D69): included after everything else for the same reason
+include { resolvePools                      } from '../subworkflows/local/utils_nfcore_noncodingdrivers_pipeline'
+include { removedSamples                    } from '../subworkflows/local/utils_nfcore_noncodingdrivers_pipeline'
+include { samplesheetCohortTypes            } from '../subworkflows/local/utils_nfcore_noncodingdrivers_pipeline'
+include { CSVTK_CONCAT as POOL_CONCAT       } from '../modules/nf-core/csvtk/concat/main'
+include { GAWK as POOL_DEDUP                } from '../modules/nf-core/gawk/main'
+include { COHORT_FILTER as POOL_FILTER      } from '../modules/local/cohortfilter'
+include { CROSSCOHORTSUMMARY                } from '../modules/local/crosscohortsummary'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -134,21 +142,76 @@ workflow NONCODINGDRIVERS {
     // MutEnricher (QC-only) reads the per-sample PASS VCFs of each cohort, without the samples
     // removed by the hypermutator filter
     def ch_removed_samples = COHORT_FILTER.out.sample_filter
-        .map { meta, table ->
-            def lines   = table.readLines()
-            def cols    = lines[0].split('\t', -1).toList()
-            def removed = lines.drop(1).collect { line -> line.split('\t', -1) }
-                .findAll { f -> f[cols.indexOf('kept')] == 'false' }
-                .collect { f -> f[cols.indexOf('sample')] }
-            [ meta.cohort, removed ]
-        }
-    def ch_cohort_vcfs = ch_sample_vcfs
+        .map { meta, table -> [ meta.cohort, removedSamples(table) ] }
+    // [ cohort, sample, vcf, tbi ] of the samples kept in their cohort
+    def ch_kept_vcfs = ch_sample_vcfs
         .map { meta, vcf, tbi -> [ meta.cohort, meta.sample ?: meta.id, vcf, tbi ] }
         .combine(ch_removed_samples, by: 0)
         .filter { _cohort, sample, _vcf, _tbi, removed -> !(sample in removed) }
-        .map { cohort, _sample, vcf, tbi, _removed -> [ cohort, vcf, tbi ] }
+        .map { cohort, sample, vcf, tbi, _removed -> [ cohort, sample, vcf, tbi ] }
+    def ch_cohort_vcfs = ch_kept_vcfs
+        .map { cohort, _sample, vcf, tbi -> [ cohort, vcf, tbi ] }
         .groupTuple()
         .map { cohort, vcfs, tbis -> [ [ id: cohort, cohort: cohort, assembly: 'GRCh38' ], vcfs, tbis ] }
+
+    //
+    // Pooled cohorts (--pooled_cohorts; D69). A pool's table is its member cohorts' tables after
+    // their own sample filters, concatenated, with exact duplicate rows dropped and the donor rule
+    // applied over the whole pool. The hypermutator rule is not applied a second time: it is
+    // defined within a cohort of one tumour type. The pool then joins the cohorts' channel, so
+    // every later step treats it like a cohort (same meta keys). Without the parameter this block
+    // creates no process.
+    //
+    def pools = resolvePools()
+    // [ member cohort, pool ] for every member of every pool
+    def ch_pool_of = channel.fromList(pools.collectMany { pool -> pool.cohorts.collect { cohort -> [ cohort, pool.pool ] } })
+    def ch_pool_member_tables = channel.empty()
+    if (pools) {
+        def ch_pool_tables = COHORT_FILTER.out.mutations
+            .map { meta, table -> [ meta.cohort, table ] }
+            .combine(ch_pool_of, by: 0)
+            .map { _cohort, table, pool -> [ pool, table ] }
+            .groupTuple()
+            .map { pool, tables -> [ [ id: pool, cohort: pool, assembly: 'GRCh38' ], tables.sort { table -> [ table.name, table.toString() ].join('\t') } ] }
+        POOL_CONCAT(ch_pool_tables, 'tsv', 'tsv')
+        POOL_DEDUP(POOL_CONCAT.out.csv.map { meta, tsv -> [ meta, tsv, 'mutations.tsv' ] }, [], false)
+        // donors: the samplesheet donor tables of the members, and --donor_map
+        def ch_pool_donors = ch_sheet_donors
+            .combine(ch_pool_of, by: 0)
+            .map { _cohort, donors, pool -> [ pool, donors ] }
+            .groupTuple()
+        POOL_FILTER(
+            POOL_DEDUP.out.output
+                .map { meta, table -> [ meta.cohort, meta, table ] }
+                .join(ch_pool_donors, remainder: true)
+                .map { _pool, meta, table, donors -> [ meta, table, donors ?: [] ] },
+            params.donor_map ? file(params.donor_map, checkIfExists: true) : []
+        )
+        ch_mutations     = ch_mutations.mix(POOL_FILTER.out.mutations)
+        ch_multiqc_files = ch_multiqc_files.mix(POOL_FILTER.out.mqc.map { _meta, mqc -> mqc })
+
+        // MutEnricher: the members' kept VCFs, without the samples removed in the pool. The same
+        // sample name in two members is one sample (its first file by path is kept).
+        def ch_pool_removed = POOL_FILTER.out.sample_filter
+            .map { meta, table -> [ meta.cohort, removedSamples(table) ] }
+        def ch_pool_vcfs = ch_kept_vcfs
+            .combine(ch_pool_of, by: 0)
+            .map { _cohort, sample, vcf, tbi, pool -> [ pool, sample, vcf, tbi ] }
+            .combine(ch_pool_removed, by: 0)
+            .filter { _pool, sample, _vcf, _tbi, removed -> !(sample in removed) }
+            .map { pool, sample, vcf, tbi, _removed -> [ pool, [ sample, vcf, tbi ] ] }
+            .groupTuple()
+            .map { pool, items ->
+                def kept = items.sort { item -> item[1].toString() }.unique(false) { item -> item[0] }
+                [ [ id: pool, cohort: pool, assembly: 'GRCh38' ], kept.collect { item -> item[1] }, kept.collect { item -> item[2] } ]
+            }
+        ch_cohort_vcfs = ch_cohort_vcfs.mix(ch_pool_vcfs)
+
+        // mutations/<pool>.pool_members.tsv: the member cohorts of each pool and how each was selected
+        ch_pool_member_tables = channel.fromList(pools)
+            .map { pool -> [ "${pool.pool}.pool_members.tsv", pool.members.collect { member -> ([ pool.pool ] + member).join('\t') }.join('\n') ] }
+            .collectFile(storeDir: "${outdir}/mutations", seed: "pool\tcohort\tcancer_type\tselected_by", newLine: true) { item -> [ item[0], item[1] ] }
+    }
 
     //
     // References for the callers
@@ -280,11 +343,19 @@ workflow NONCODINGDRIVERS {
     def ch_evidence_inputs = channel.empty()
     if (params.run_driver_evidence) {
         // coordinate provenance of each cohort's mutations: GRCh37/hg19 rows are lifted
-        def ch_coordinates = ch_samplesheet
+        def ch_cohort_coordinates = ch_samplesheet
             .map { meta, _mutations, _vcf, _index, _maf -> [ meta.cohort, (meta.assembly_declared ?: 'GRCh38') in [ 'GRCh37', 'hg19' ] ? 'lifted' : 'native' ] }
             .unique()
             .groupTuple()
             .map { cohort, labels -> [ cohort, labels.unique().size() > 1 ? 'mixed' : labels[0] ] }
+        // a pool carries the provenance of its member cohorts
+        def ch_coordinates = ch_cohort_coordinates.mix(
+            ch_cohort_coordinates
+                .combine(ch_pool_of, by: 0)
+                .map { _cohort, label, pool -> [ pool, label ] }
+                .groupTuple()
+                .map { pool, labels -> [ pool, labels.unique().size() > 1 ? 'mixed' : labels[0] ] }
+        )
         def ch_cons_by_id = DRIVER_DISCOVERY.out.consensus.map { meta, consensus -> [ meta.id, meta, consensus ] }
         def ch_flags_by_id = ch_element_flags.map { meta, flags -> [ meta.id, flags ] }
         // OncodriveCLUSTL native table (cluster counts per element), when the caller runs
@@ -326,6 +397,21 @@ workflow NONCODINGDRIVERS {
             )
     )
     ch_multiqc_files = ch_multiqc_files.mix(RUNSUMMARYMQC.out.sections.map { _meta, sections -> sections })
+
+    //
+    // MODULE: cross-cohort summary (D69), for a run with two or more cohorts (pools included):
+    // where each significant element is significant. Read from the consensus tables only.
+    //
+    if (samplesheetCohortTypes().size() + pools.size() > 1) {
+        CROSSCOHORTSUMMARY(
+            DRIVER_DISCOVERY.out.consensus
+                .map { _meta, consensus -> consensus }
+                .toSortedList { a, b -> a.name <=> b.name }
+                .map { tables -> [ [ id: 'cross_cohort' ], tables ] },
+            ch_pool_member_tables.toSortedList { a, b -> a.name <=> b.name }
+        )
+        ch_multiqc_files = ch_multiqc_files.mix(CROSSCOHORTSUMMARY.out.mqc.map { _meta, mqc -> mqc })
+    }
 
     //
     // References for the annotation layers. The nearest-gene table uses a sorted gene TSS BED:

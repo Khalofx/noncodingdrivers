@@ -27,7 +27,7 @@ run.
 | `entry`         | `vcf`, `sarek` or `maf` (below).                                                                                                                                |
 | `cohort`        | Cohort the row belongs to; empty makes the row its own cohort.                                                                                                  |
 | `donor`         | Optional, `vcf` and `sarek` rows: the donor (patient) of the sample; one sample per donor is kept ([sample filters](#sample-filters-donors-and-hypermutators)). |
-| `cancer_type`   | Optional label.                                                                                                                                                 |
+| `cancer_type`   | Optional label. `--pooled_cohorts` can select cohorts by it ([Pooled cohorts](#pooled-cohorts)).                                                                |
 | `assembly`      | `GRCh38` (default) or `hg38`; `GRCh37` or `hg19` for rows lifted to GRCh38 (with `--allow_hg19_liftover`).                                                      |
 | `vcf`, `index`  | `vcf` and `sarek` rows: bgzipped VCF (`.vcf.gz`) and optional `.tbi`/`.csi`.                                                                                    |
 | `maf`           | `maf` rows: MAF (`.maf` or `.maf.gz`), one or many tumours.                                                                                                     |
@@ -131,6 +131,58 @@ already filtered cohort; `--adwgs_filter_hyper_mb 30` reproduces runs made befor
 On the published validation cohorts the intogen rule removes 5 of 70 MELA-AU donors, 5 of 98
 ESAD-UK, 8 of 98 MALY-DE, 2 of 116 PRAD-CA and none of 95 CLLE-ES; a plain 10,000 cap would remove 54 of
 70 MELA-AU and 88 of 98 ESAD-UK donors.
+
+## Pooled cohorts
+
+`--pooled_cohorts` names a CSV that defines pooled cohorts: groups of cohorts that are analysed
+together as one more cohort, next to their member cohorts and in the same run. Without it no pool
+is made.
+
+```csv title="pools.csv"
+pool,cohort,cancer_type
+Digestive,,Eso-AdenoCa
+Digestive,,Liver-HCC
+Digestive,PACA-CA,
+Carcinoma,,Eso-AdenoCa
+Carcinoma,,Liver-HCC
+Carcinoma,,Prost-AdenoCa
+```
+
+- Each row names one member of a pool: a `cohort` of the samplesheet, or a `cancer_type` (every
+  cohort whose rows carry that type). Fill one of the two columns, not both.
+- Pools may overlap. A cohort reached twice in one pool counts once. A pool needs a name that no
+  cohort has, and at least two member cohorts.
+- The pool's mutation table is its members' tables **after their own sample filters**. Exact
+  duplicate rows are dropped, and the same sample name in two members is one sample. The donor rule
+  is applied again over the whole pool, with the same donor information, so a donor present in two
+  members is counted once. The hypermutator rule is not applied again: it compares a sample with
+  its own cohort, and over a pool of several tumour types it would remove the types with the
+  highest burden.
+- From there a pool is a cohort. The callers, the combination and its FDR, the flags, the evidence
+  table, the null calibration, the annotation layers and the MultiQC report treat it like any other
+  cohort, and its files carry the pool's name. `mutations/<pool>.pool_members.tsv` lists its member
+  cohorts.
+- Each pool adds a full run of the callers on the combined mutations.
+
+Which tumour types to pool is the user's decision: the pipeline leaves no type out of a pool. PCAWG's
+pan-cancer cohort, for example, left out melanoma and lymphoid tumours (Rheinbay et al. 2020). Pooled
+cohorts have not yet been calibrated on real data (see `docs/validation.md`), so run the null
+calibration on a pool before its results are interpreted.
+
+The pool table is checked against the samplesheet before any task. The run stops with
+`POOL_ROW_AMBIGUOUS` (a row with both or neither of `cohort` and `cancer_type`),
+`POOL_UNKNOWN_MEMBER` (a cohort or cancer type that is not in the samplesheet),
+`POOL_CANCER_TYPE_MIXED` (the named type is set on only some rows of a cohort), `POOL_NAME_CLASH`
+(a pool named like a cohort), `POOL_TOO_SMALL` (fewer than two member cohorts) or
+`POOL_DUPLICATE_MEMBERS` (two pools with the same member cohorts).
+
+### Cross-cohort summary
+
+A run with two or more cohorts, pooled cohorts included, also writes a summary across them
+(`cross_cohort/`, [output](output.md#cross-cohort-summary)): for every element that is significant in
+at least one cohort or pool, the cohorts and pools in which it is significant, and whether it is
+significant only in cohorts, only in a pool, or in both. It is read from the consensus tables and
+changes no p-value, q-value or call; nothing is tested again.
 
 ## Callers and licences
 

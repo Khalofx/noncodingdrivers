@@ -13,6 +13,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
 - [Input harmonisation](#input-harmonisation) - Assembly checks, liftover rejects, per-sample PASS VCFs and the cohort mutation table
 - [Driver discovery](#driver-discovery) - Native result tables of ActiveDriverWGS, OncodriveFML and MutEnricher
 - [Consensus](#consensus) - Per-element combined p- and q-values and the consensus call
+- [Cross-cohort summary](#cross-cohort-summary) - Where each significant element is significant, for a run with two or more cohorts or pooled cohorts
 - [Variant flags](#variant-flags) - Mask and germline flags of every mutation row, element-level fractions and callable fraction
 - [Post-filter flags and evidence table](#post-filter-flags-and-evidence-table) - PCAWG-style post-filter flags and the long-form `driver_evidence.tsv`
 - [Null calibration](#null-calibration) - Per-caller inflation factor on neutral copies of each cohort (opt-in)
@@ -40,6 +41,7 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
   - `<cohort>.mutations.tsv`: the cohort mutation table (`sample chrom pos ref alt vtype`) that every caller, the null calibration, the variant flags and the signatures read: the mutations rows as given plus the harmonised vcf, sarek and maf rows, after exact duplicates and the samples removed by the sample filters (one sample per donor with donor information, then `--hypermutator_filter`) are dropped.
   - `<cohort>.sample_filter.tsv`: one row per sample: `donor` (empty without donor information), `n_mutations` (rows in the table, all variant types), `kept` (`true`/`false`), `removed_by` (`donor` or `hypermutator`), `reason`, and the cohort values of the hypermutator rule (`rule`, `min_mutations`, `iqr_factor`, `q1`, `q3`, `iqr_threshold`; quartiles by linear interpolation). The MultiQC report lists the removed samples per cohort.
   - `<cohort>.removed_mutations.tsv`: the rows of the removed samples (header only when none was removed). MutEnricher's per-sample VCFs of these samples are not passed either.
+  - `<pool>.pool_members.tsv` (`--pooled_cohorts`): the member cohorts of a pooled cohort: `pool`, `cohort`, `cancer_type` of the member (`NA` without one) and `selected_by` (`cohort` or `cancer_type`). A pool has the three files above like a cohort: its table holds the members' rows after their own filters, and its `sample_filter.tsv` has `rule` `none` and shows the samples removed by the donor rule over the pool.
 
 </details>
 
@@ -78,6 +80,26 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes d
   - `<cohort>.matched.tsv`: the per-caller columns joined on `element_id`, the input of the combination.
 
 </details>
+
+### Cross-cohort summary
+
+Written for a run with two or more cohorts, pooled cohorts (`--pooled_cohorts`) included. The summary
+is read from the consensus tables; it changes no value of any cohort and tests nothing again. An
+element is **tested** in a cohort when it has a p-value of the deciding combination there, and
+**significant** when `is_consensus` is true.
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `cross_cohort/`
+  - `cross_cohort_elements.tsv`: one row per element that is significant in at least one cohort or pool, ordered by its smallest `consensus_q`: `element_class` (`NA` without a class table); `n_cohorts`, `n_cohorts_tested`, `n_cohorts_significant` and `cohorts_significant` (comma-separated, `NA` when none); the same four columns for the pools (`n_pools`, ...); `pooling_status` (`not_pooled`: the run has no pool; `cohort_only`: significant in a cohort and in no pool; `pool_only`: significant in a pool and in no cohort; `cohort_and_pool`); `min_consensus_q` and the cohort or pool it comes from (`min_consensus_q_in`).
+  - `cross_cohort_long.tsv`: the same elements in every cohort and pool of the run (cohorts first, then pools): `cohort`, `cohort_type` (`cohort` or `pool`), `pool_members`, `tested`, `combination_method`, `combination_p`, `consensus_q`, `is_consensus`, `caller_support`, and for a pool `n_members_tested` and `n_members_significant` (its member cohorts in which the element is tested and significant). A value the consensus table does not have is `NA`; values are written as they are in the consensus tables.
+
+</details>
+
+`pool_only` elements are the ones a pool adds to its members' results; `cohort_only` elements of a
+member are significant in that cohort and not in the pool. Neither label is a verdict on the
+element.
 
 ### Variant flags
 
@@ -243,6 +265,8 @@ summary is also written to `driver_evidence.tsv` (see [the evidence table](#post
 [MultiQC](http://multiqc.info) is a visualization tool that generates a single HTML report summarising all samples in your project. Most of the pipeline QC results are visualised in the report and further statistics are available in the report data directory.
 
 The report holds the run summary of each cohort (elements tested, per-caller coverage and output rows, without candidate ranking; when a caller is reported alongside, a caller-roles table labels each caller combined or reported alongside), the VEP summary when `--run_vep` is set, and the software versions of the run. For more information about how to use MultiQC reports, see <http://multiqc.info>.
+
+For a run with two or more cohorts the report also has a cross-cohort table: per cohort and pooled cohort, the elements tested and significant, how many of the significant ones are also significant in another cohort or pool, and, for a pool, how many are significant in none of its member cohorts.
 
 ### Pipeline information
 

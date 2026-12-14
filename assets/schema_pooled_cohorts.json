@@ -1,0 +1,31 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/khalofx/noncodingdrivers/main/assets/schema_pooled_cohorts.json",
+    "title": "khalofx/noncodingdrivers pipeline - params.pooled_cohorts schema",
+    "description": "One row per member of a pooled cohort: the pool, and either a cohort or a cancer_type of the samplesheet",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "pool": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]+$",
+                "errorMessage": "pool must be given and may contain only letters, digits, '.', '_' and '-'",
+                "meta": ["pool"]
+            },
+            "cohort": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]+$",
+                "errorMessage": "cohort may contain only letters, digits, '.', '_' and '-'",
+                "meta": ["cohort"]
+            },
+            "cancer_type": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]+$",
+                "errorMessage": "cancer_type may contain only letters, digits, '.', '_' and '-'",
+                "meta": ["cancer_type"]
+            }
+        },
+        "required": ["pool"]
+    }
+}
