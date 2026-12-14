@@ -1,0 +1,117 @@
+nextflow_process {
+
+    name "Test Process CROSSCOHORTSUMMARY"
+    script "../main.nf"
+    process "CROSSCOHORTSUMMARY"
+
+    tag "modules"
+    tag "modules_local"
+    tag "crosscohortsummary"
+
+    // tests/data/crosscohortsummary: cohorts A and B and their pool AB, three elements.
+    // promCore__TERT is significant in A, B and AB; enhancer_E1 in A only; enhancer_E2 in AB only.
+    test("two cohorts and their pool - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                def d = "${projectDir}/tests/data/crosscohortsummary"
+                input[0] = [
+                    [ id:'cross_cohort' ],
+                    [ file("\${d}/A.consensus.tsv", checkIfExists: true), file("\${d}/B.consensus.tsv", checkIfExists: true),
+                      file("\${d}/AB.consensus.tsv", checkIfExists: true) ]
+                ]
+                input[1] = [ file("\${d}/AB.pool_members.tsv", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+
+    test("two cohorts and their pool") {
+
+        when {
+            process {
+                """
+                def d = "${projectDir}/tests/data/crosscohortsummary"
+                input[0] = [
+                    [ id:'cross_cohort' ],
+                    [ file("\${d}/AB.consensus.tsv", checkIfExists: true), file("\${d}/B.consensus.tsv", checkIfExists: true),
+                      file("\${d}/A.consensus.tsv", checkIfExists: true) ]
+                ]
+                input[1] = [ file("\${d}/AB.pool_members.tsv", checkIfExists: true) ]
+                """
+            }
+        }
+
+        then {
+            def table = { f -> def l = path(f).readLines(); def c = l[0].split('\t', -1).toList(); l.drop(1).collect { r -> [ c, r.split('\t', -1).toList() ].transpose().collectEntries() } }
+            def elems = table(process.out.elements[0][1]).collectEntries { r -> [ r.element_id, r ] }
+            def longt = table(process.out.long_table[0][1])
+            assert process.success
+            assertAll(
+                { assert elems.keySet().toList() == [ 'promCore__TERT', 'enhancer_E2', 'enhancer_E1' ] },   // by smallest consensus_q
+                { assert elems['promCore__TERT'].pooling_status == 'cohort_and_pool' && elems['promCore__TERT'].cohorts_significant == 'A,B' },
+                { assert elems['enhancer_E2'].pooling_status == 'pool_only' && elems['enhancer_E2'].min_consensus_q == '1.5e-04' },
+                { assert elems['enhancer_E1'].pooling_status == 'cohort_only' && elems['enhancer_E1'].pools_significant == 'NA' },
+                { assert longt.size() == 9 && longt.take(3).collect { r -> r.cohort } == [ 'A', 'B', 'AB' ] },
+                { assert longt.find { r -> r.element_id == 'enhancer_E1' && r.cohort == 'AB' }.n_members_significant == '1' },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+
+    test("two cohorts without a pool") {
+
+        when {
+            process {
+                """
+                def d = "${projectDir}/tests/data/crosscohortsummary"
+                input[0] = [
+                    [ id:'cross_cohort' ],
+                    [ file("\${d}/A.consensus.tsv", checkIfExists: true), file("\${d}/B.consensus.tsv", checkIfExists: true) ]
+                ]
+                input[1] = []
+                """
+            }
+        }
+
+        then {
+            def table = { f -> def l = path(f).readLines(); def c = l[0].split('\t', -1).toList(); l.drop(1).collect { r -> [ c, r.split('\t', -1).toList() ].transpose().collectEntries() } }
+            def elems = table(process.out.elements[0][1])
+            assert process.success
+            assertAll(
+                { assert elems.collect { r -> r.element_id } == [ 'promCore__TERT', 'enhancer_E1' ] },
+                { assert elems.every { r -> r.pooling_status == 'not_pooled' && r.n_pools == '0' } },
+                { assert snapshot(process.out).match() }
+            )
+        }
+    }
+
+    test("one consensus table stops") {
+
+        when {
+            process {
+                """
+                input[0] = [ [ id:'cross_cohort' ], [ file("${projectDir}/tests/data/crosscohortsummary/A.consensus.tsv", checkIfExists: true) ] ]
+                input[1] = []
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains('at least two cohorts') }
+            )
+        }
+    }
+}

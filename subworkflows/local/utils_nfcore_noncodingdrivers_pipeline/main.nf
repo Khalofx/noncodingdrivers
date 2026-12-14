@@ -95,6 +95,8 @@ workflow PIPELINE_INITIALISATION {
     //
     def rows = samplesheetToList(input, "${projectDir}/assets/schema_input.json")
     validateInputRows(rows, refs)
+    // --pooled_cohorts: the pool table is checked against the samplesheet before any task
+    resolvePools()
     if (params.run_mutenricher && rows.every { row -> row[0].entry == 'mutations' }) {
         log.warn("--run_mutenricher: MutEnricher reads per-sample VCFs (vcf, sarek or maf rows); " +
                  "this samplesheet has only mutations rows, so MutEnricher is not run.")
@@ -173,6 +175,104 @@ workflow PIPELINE_COMPLETION {
     FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
+
+//
+// Cohorts of the samplesheet (an empty cohort makes the row its own cohort), each with the
+// cancer types of its rows ('' for a row without one): [ cohort: [ types ] ]
+//
+def samplesheetCohortTypes() {
+    return samplesheetToList(params.input, "${projectDir}/assets/schema_input.json")
+        .groupBy { row -> (row[0].cohort ?: row[0].id).toString() }
+        .collectEntries { cohort, cohort_rows -> [ cohort, cohort_rows.collect { row -> (row[0].cancer_type ?: '').toString() }.unique() ] }
+}
+
+//
+// --pooled_cohorts (D69): a CSV with the header pool,cohort,cancer_type. Each row names one member
+// of a pool: a cohort, or a cancer_type (every cohort whose rows carry that type). Pools may
+// overlap. The table is checked against the samplesheet; every POOL_* error stops the run before
+// any task. Returns one map per pool, sorted by name:
+// [ pool: name, cohorts: [ member cohorts, sorted ], members: [ [ cohort, cancer_type, selected_by ], ... ] ]
+// and an empty list without the parameter.
+//
+def resolvePools() {
+    if (!params.pooled_cohorts) {
+        return []
+    }
+    def types_of = samplesheetCohortTypes()
+    def table = samplesheetToList(params.pooled_cohorts, "${projectDir}/assets/schema_pooled_cohorts.json")
+        .collect { row ->
+            // nf-schema gives a row of meta columns only as the map itself or as a one-element list
+            def is_map = row instanceof Map
+            is_map ? row : row[0]
+        }
+    def pools = [:]
+    table.each { row ->
+        def pool      = row.pool.toString()
+        def by_cohort = row.cohort ? row.cohort.toString() : null
+        def by_type   = row.cancer_type ? row.cancer_type.toString() : null
+        if ((by_cohort == null) == (by_type == null)) {
+            error("POOL_ROW_AMBIGUOUS: --pooled_cohorts, pool '${pool}': each row names one member, either a cohort or a cancer_type; " +
+                  "this row has ${by_cohort == null ? 'neither' : "both (cohort '${by_cohort}', cancer_type '${by_type}')"}.")
+        }
+        def selected = []
+        if (by_cohort != null) {
+            if (!types_of.containsKey(by_cohort)) {
+                error("POOL_UNKNOWN_MEMBER: --pooled_cohorts, pool '${pool}': cohort '${by_cohort}' is not in the samplesheet " +
+                      "(cohorts: ${types_of.keySet().sort().join(', ')}).")
+            }
+            selected = [ by_cohort ]
+        } else {
+            def partial = types_of.findAll { _cohort, types -> by_type in types && types.size() > 1 }.keySet().sort()
+            if (partial) {
+                error("POOL_CANCER_TYPE_MIXED: --pooled_cohorts, pool '${pool}': cancer_type '${by_type}' is set on only some rows of " +
+                      "cohort(s) ${partial.join(', ')}. Give every row of a cohort the same cancer_type, or name the cohort itself.")
+            }
+            selected = types_of.findAll { _cohort, types -> types == [ by_type ] }.keySet().sort()
+            if (!selected) {
+                error("POOL_UNKNOWN_MEMBER: --pooled_cohorts, pool '${pool}': no cohort of the samplesheet has cancer_type '${by_type}' " +
+                      "(cancer types: ${types_of.values().flatten().findAll { type -> type }.unique().sort().join(', ') ?: 'none'}).")
+            }
+        }
+        if (!pools.containsKey(pool)) {
+            pools[pool] = [:]
+        }
+        // a cohort reached twice in one pool counts once (the first row that names it)
+        selected.each { cohort ->
+            if (!pools[pool].containsKey(cohort)) {
+                pools[pool][cohort] = [ cohort, types_of[cohort].findAll { type -> type }.join(';') ?: 'NA', by_cohort != null ? 'cohort' : 'cancer_type' ]
+            }
+        }
+    }
+    def clash = pools.keySet().findAll { pool -> types_of.containsKey(pool) }.sort()
+    if (clash) {
+        error("POOL_NAME_CLASH: --pooled_cohorts names the pool(s) ${clash.join(', ')}, which are cohorts of the samplesheet. " +
+              "A pool needs a name of its own: its results are published under that name.")
+    }
+    def small = pools.findAll { _pool, members -> members.size() < 2 }.keySet().sort()
+    if (small) {
+        error("POOL_TOO_SMALL: --pooled_cohorts: pool(s) ${small.join(', ')} have fewer than two member cohorts. " +
+              "A pool of one cohort is that cohort.")
+    }
+    def same = pools.groupBy { _pool, members -> members.keySet().sort().join(',') }.findAll { _members, group -> group.size() > 1 }
+    if (same) {
+        error("POOL_DUPLICATE_MEMBERS: --pooled_cohorts: the pools ${same.collect { _members, group -> group.keySet().sort().join(' and ') }.join('; ')} " +
+              "have the same member cohorts. Keep one of them.")
+    }
+    return pools.keySet().sort().collect { pool ->
+        [ pool: pool, cohorts: pools[pool].keySet().sort(), members: pools[pool].values().sort { member -> member[0] } ]
+    }
+}
+
+//
+// Samples removed by COHORT_FILTER (kept = false in <cohort>.sample_filter.tsv)
+//
+def removedSamples(table) {
+    def lines = table.readLines()
+    def cols  = lines[0].split('\t', -1).toList()
+    return lines.drop(1).collect { line -> line.split('\t', -1) }
+        .findAll { f -> f[cols.indexOf('kept')] == 'false' }
+        .collect { f -> f[cols.indexOf('sample')] }
+}
 
 //
 // Validate samplesheet rows before any task runs: entry tiers, assembly gates and the

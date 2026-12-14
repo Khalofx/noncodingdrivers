@@ -9,6 +9,17 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
 
 ### `Added`
 
+- Pooled cohorts (`--pooled_cohorts`, a CSV `pool,cohort,cancer_type`): groups of cohorts, named by
+  cohort or by the samplesheet's `cancer_type`, that are analysed together as one more cohort next
+  to their member cohorts. A pool's table is its members' tables after their own sample filters,
+  with the donor rule applied over the pool and no second hypermutator rule; every later step treats
+  the pool like a cohort. `mutations/<pool>.pool_members.tsv` lists the members. Six `POOL_*`
+  checks stop the run before any task. Off unless the table is given; cohort results do not change.
+- Cross-cohort summary (`CROSSCOHORTSUMMARY`, `bin/cross_cohort_summary.py`) for a run with two or
+  more cohorts, pooled cohorts included: `cross_cohort/cross_cohort_elements.tsv` (the cohorts and
+  pools in which each significant element is significant; `pooling_status`),
+  `cross_cohort/cross_cohort_long.tsv` and a MultiQC table. Descriptive: read from the consensus
+  tables, no value changes.
 - Repository metadata: `CITATION.cff`, the author's affiliation in the manifest, and a metro map of
   the workflow (`docs/images/metro_map.svg`, shown in the README and named in `manifest.diagram`).
   `docs/validation.md` states the access tier and citation terms of the PCAWG consensus mutation

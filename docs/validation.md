@@ -561,6 +561,41 @@ Benjamini-Hochberg is applied differs (15 classes of the catalogue against all e
   q-values from stored p-values, which is exact for this change. The regression references are
   still those of the cohort scope until the re-baseline.
 
+## Pooled cohorts and the cross-cohort summary (`--pooled_cohorts`)
+
+Checked on 2026-12-13 and 2026-12-14 on Karakoram, with the design and the criteria written before
+the code. A pooled cohort is analysed like a cohort, so the checks are about how the pool is formed
+and about the summary; the callers and the combination are those validated above.
+
+- **Default identity.** The test profile (one cohort, no pool) on the commit before this change and
+  with it: the 27 published result files are byte-identical and so are the MultiQC data tables
+  (MultiQC's own `llms-full.txt` differs in the command line, the output path and the time stamp).
+- **A pool equals the merged cohort.** The 30 donors of the test cohort were split into two cohorts
+  of 15, and the whole cohort was run as a third. The pool of the two halves has the same rows as
+  the whole cohort, and the ActiveDriverWGS, OncodriveFML and ACAT p-values and the consensus q of
+  the pool and of the whole cohort are identical on all six elements (largest relative difference
+  0). ACAT decides in this test because each half has two elements tested by both callers, too few
+  for the EBM covariance.
+- **Donor rule over the pool.** A donor map gives one sample of each half the same donor. Both are
+  kept in their own cohort; in the pool the second is removed, as in the whole cohort (448 rows
+  instead of 463). The pool's `sample_filter.tsv` has `rule` `none`: the hypermutator rule is not
+  applied a second time.
+- **Checks before any task.** Eight pool tables covering the six `POOL_*` codes each stop the run
+  with no task started.
+- **Cross-cohort summary.** A separate recomputation from the consensus tables alone agrees with
+  the elements table, the long table and the MultiQC counts on the fixture run (one element, four
+  rows) and on the seven stored consensus tables of the PCAWG benchmark cohorts (the re-baseline on
+  the PCAWG-style catalogue; q-values over the cohort, as in those runs). There, 365 elements are
+  significant in at least one cohort and 13 in two or more; the WDR74 CTCF site
+  (`CTCF_binding_site_ENSR00000431853`) is significant in four (CLLE-ES, LIRI-JP, MALY-DE, PRAD-CA).
+  Significant elements that are significant in no other of the seven cohorts: CLLE-ES 4 of 13,
+  ESAD-UK 30 of 34, LIRI-JP 31 of 37, MALY-DE 72 of 81, MELA-AU 211 of 212, PACA-CA 1 of 2, PRAD-CA
+  3 of 4.
+- **Not done yet.** No pooled cohort has been run on real data. Whether a pool of several tumour
+  types is calibrated (null replicates of the pool) and what it adds to its member cohorts will be
+  assessed at the next re-baseline, with a pool of ESAD-UK, LIRI-JP and PACA-CA. Until then, run the
+  null calibration on a pool before its results are interpreted.
+
 ## Opt-in callers: OncodriveCLUSTL and `--consensus_callers`
 
 Branch `feat/new-callers` on Karakoram, SYNTH-NC `test_full`. Run A: `--run_oncodriveclustl true

@@ -1,0 +1,90 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "crosscohortsummary"
+description: Cross-cohort summary of a run with two or more cohorts (pooled cohorts included), listing the cohorts and pools in which each significant element is significant; descriptive, read from the consensus tables only
+keywords:
+  - cohort
+  - pooled
+  - summary
+  - noncoding
+  - multiqc
+tools:
+  - "cross_cohort_summary.py":
+      description: "Pipeline-owned script (bin/cross_cohort_summary.py) that compares the consensus tables of the cohorts and pooled cohorts of a run"
+      homepage: "https://github.com/Khalofx/noncodingdrivers"
+      documentation: "https://github.com/Khalofx/noncodingdrivers"
+      tool_dev_url: "https://github.com/Khalofx/noncodingdrivers"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: |
+          Run-level meta map, e.g. `[ id:'cross_cohort' ]`
+    - consensus:
+        type: file
+        description: Consensus tables of COMBINEPVALUES, one per cohort and pooled cohort, named <cohort>.consensus.tsv
+        pattern: "*.consensus.tsv"
+        ontologies: []
+  - pool_members:
+      type: file
+      description: Member tables of the pooled cohorts (columns pool, cohort, cancer_type, selected_by), named <pool>.pool_members.tsv, or []
+      pattern: "*.pool_members.tsv"
+      ontologies: []
+
+output:
+  elements:
+    - - meta:
+          type: map
+          description: Run-level meta map
+      - "cross_cohort_elements.tsv":
+          type: file
+          description: One row per element significant in at least one cohort or pool
+          pattern: "cross_cohort_elements.tsv"
+          ontologies: []
+  long_table:
+    - - meta:
+          type: map
+          description: Run-level meta map
+      - "cross_cohort_long.tsv":
+          type: file
+          description: The elements of cross_cohort_elements.tsv in every cohort and pool
+          pattern: "cross_cohort_long.tsv"
+          ontologies: []
+  mqc:
+    - - meta:
+          type: map
+          description: Run-level meta map
+      - "noncodingdrivers_cross_cohort_mqc.yaml":
+          type: file
+          description: MultiQC custom-content table, one row per cohort and pool
+          pattern: "noncodingdrivers_cross_cohort_mqc.yaml"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The name of the tool
+      - "python3 --version | sed 's/Python //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The name of the tool
+      - "python3 --version | sed 's/Python //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+
+authors:
+  - "@Khalofx"
+maintainers:
+  - "@Khalofx"
