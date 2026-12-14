@@ -9,6 +9,13 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
 
 ### `Added`
 
+- Options of the null simulation, all off by default (the default null is unchanged):
+  `--null_exclude_drivers` and `--null_min_distance` (steps 1 and 3 of PCAWG's Sanger simulation:
+  SNVs in the CDS, TERT promoter, NEAT1 and MALAT1 removed before the move; moved SNVs within the
+  given distance of their origin dropped), and `--null_indel_model repeat` (with `--test_indels`:
+  indels move only to positions with the same repeat context). New asset
+  `assets/null_exclude_regions.GRCh38.bed`; new checks `NULL_EXCLUDE_GTF_MISSING` and
+  `NULL_INDEL_MODEL_NEEDS_INDELS`. Calibration results in `docs/validation.md`.
 - Pooled cohorts (`--pooled_cohorts`, a CSV `pool,cohort,cancer_type`): groups of cohorts, named by
   cohort or by the samplesheet's `cancer_type`, that are analysed together as one more cohort next
   to their member cohorts. A pool's table is its members' tables after their own sample filters,

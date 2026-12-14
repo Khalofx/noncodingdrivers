@@ -699,6 +699,28 @@
                     "fa_icon": "fas fa-ruler-horizontal",
                     "description": "Band of the null inflation factor, low,high. A method with a replicate above it is reported excluded_for_inflation; below it, conservative."
                 },
+                "null_min_distance": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "fa_icon": "fas fa-ruler",
+                    "description": "Drop a moved SNV whose new position is within this many bases of its original one (PCAWG Sanger null: 50). 0 = off.",
+                    "help_text": "Step 3 of the PCAWG Sanger simulation (Rheinbay et al. 2020, Supplementary Information section 6): the SNV is dropped, not drawn again. SNVs only. The dropped count is written to the simulation summary (snvs_dropped_near_original)."
+                },
+                "null_exclude_drivers": {
+                    "type": "boolean",
+                    "fa_icon": "fas fa-ban",
+                    "description": "Before the move, remove the SNVs in the coding sequence and in the TERT promoter, NEAT1 and MALAT1 (PCAWG Sanger null).",
+                    "help_text": "Step 1 of the PCAWG Sanger simulation. The CDS comes from the GENCODE GTF of the run (--gencode_gtf or gtf in the datasheet; the run stops with NULL_EXCLUDE_GTF_MISSING without one), the three other regions from assets/null_exclude_regions.GRCh38.bed. SNVs only. The removed count is written to the simulation summary (snvs_excluded_regions)."
+                },
+                "null_indel_model": {
+                    "type": "string",
+                    "default": "broad",
+                    "enum": ["broad", "repeat"],
+                    "fa_icon": "fas fa-redo",
+                    "description": "How the null moves insertions and deletions (with --test_indels): broad (PCAWG Broad design) or repeat (the same candidates restricted to the same repeat context).",
+                    "help_text": "repeat (in-house): the number of consecutive copies of the indel's sequence at the new position is the same as at the original one (classes 0 to 10 and 11 or more); a deletion in a repeat keeps its sequence, one outside a repeat only its length (as Broad). An indel with no other position of its kind moves by the Broad rule (counted in the simulation summary). Needs --test_indels."
+                },
                 "seed": {
                     "type": "integer",
                     "default": 1,

@@ -480,6 +480,14 @@ def validateDriverParameters(refs) {
         error("NULL_FASTA_MISSING: --run_null_calibration keeps each SNV's trinucleotide, read from the GRCh38 FASTA: set --fasta " +
               "(UCSC names, .fai beside it) or --reference_base.")
     }
+    if (params.run_null_calibration && params.null_exclude_drivers && !refs.gencode_gtf) {
+        error("NULL_EXCLUDE_GTF_MISSING: --null_exclude_drivers removes the coding SNVs before the null simulation, read from the CDS " +
+              "features of the GENCODE GTF: set --gencode_gtf or --reference_base (datasheet gtf), or --null_exclude_drivers false.")
+    }
+    if (params.run_null_calibration && params.null_indel_model == 'repeat' && !params.test_indels) {
+        error("NULL_INDEL_MODEL_NEEDS_INDELS: --null_indel_model repeat moves insertions and deletions, which the null carries only with " +
+              "--test_indels: set --test_indels true, or --null_indel_model broad.")
+    }
     if (params.run_sigprofiler && !refs.fasta) {
         error("SIGPROFILER_FASTA_MISSING: --run_sigprofiler counts the SBS96 matrix on the GRCh38 FASTA: set --fasta " +
               "(UCSC names, .fai beside it) or --reference_base.")

@@ -44,6 +44,16 @@ input:
         description: FASTA index
         pattern: "*.fai"
         ontologies: []
+  - exclude_gtf:
+      type: file
+      description: GENCODE GTF whose CDS features are excluded before the move (--null_exclude_drivers), or []
+      pattern: "*.{gtf,gtf.gz}"
+      ontologies: []
+  - exclude_bed:
+      type: file
+      description: Further regions excluded before the move, BED (assets/null_exclude_regions.GRCh38.bed with --null_exclude_drivers), or []
+      pattern: "*.bed"
+      ontologies: []
 
 output:
   mutations:

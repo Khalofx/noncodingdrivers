@@ -60,6 +60,15 @@ input:
   - seed:
       type: integer
       description: Replicate r uses seed + r
+  - element_classes:
+      type: file
+      description: Class table of the observed run (the same FDR scope on the null copies), or []
+  - exclude_gtf:
+      type: file
+      description: GENCODE GTF whose CDS SNVs the null removes first (--null_exclude_drivers), or []
+  - exclude_bed:
+      type: file
+      description: Further regions whose SNVs the null removes first (--null_exclude_drivers), or []
 output:
   - calibration:
       type: file

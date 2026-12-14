@@ -596,6 +596,54 @@ and about the summary; the callers and the combination are those validated above
   assessed at the next re-baseline, with a pool of ESAD-UK, LIRI-JP and PACA-CA. Until then, run the
   null calibration on a pool before its results are interpreted.
 
+## Options of the null simulation (`--null_exclude_drivers`, `--null_min_distance`, `--null_indel_model`)
+
+Checked on 2026-12-14 on Karakoram, with the design and the criteria written before the code and
+the amendment of the repeat model written before any comparison run. The three options are off by
+default. Each comparison below uses the stored null replicates of the same cohort as reference
+(same seeds, same parameters; Broad indel design, no exclusion, no minimum distance), and the gate
+of the null calibration (at most one element at q < 0.1 per replicate and method) is applied to
+every new design. The q-values are over the cohort (`--fdr_scope cohort`), as in the stored runs.
+
+- **Default identity.** With the options off, the null tables and summaries of six stored
+  replicates (PACA-CA, SYNTH-NC v3 and Liver-HCC-public, two each) are reproduced byte for byte.
+  The test profile on the commit before this change and with it: the 27 published result files and
+  the 5 MultiQC data tables are identical. In the three comparison runs with the observed run
+  compared (PACA-CA, Liver-HCC-public, SYNTH-NC v3 with indels), the observed combined p-values are
+  identical on every element.
+- **PCAWG Sanger steps 1 and 3, PACA-CA (2 replicates).** `--null_exclude_drivers` removes 8,154
+  of 675,139 SNVs (1.2 %; CDS of GENCODE v50, TERT promoter, NEAT1, MALAT1) before the move, and
+  `--null_min_distance 50` drops 1,549 and 1,607 moved SNVs. λ, stored to new: ActiveDriverWGS
+  0.430 to 0.457 and 0.439 to 0.452; OncodriveFML 0.971 to 0.965 and 0.930 to 0.982; EBM 0.542 to
+  0.533 and 0.494 to 0.516. One null element at q < 0.1 in the second replicate for
+  ActiveDriverWGS and EBM (stored: none); the gate passes.
+- **PCAWG Sanger steps 1 and 3, SYNTH-NC v3, SNVs only (2 replicates).** 2,928 of 230,047 SNVs
+  excluded (1.3 %); 329 and 327 dropped by the minimum distance. λ, stored to new: ActiveDriverWGS
+  0.505 to 0.341 and 0.530 to 0.394; OncodriveFML 0.932 to 1.056 and 1.037 to 1.076; EBM 0.575 to
+  0.465 and 0.545 to 0.638. No null element at q < 0.1. The shifts go in opposite directions for
+  the two callers; two replicates do not show whether they are systematic.
+- **Repeat-matched indel null, correctness.** In Liver-HCC-public, null indels of 20 bases or
+  less lying in a run of 7 or more copies of their own sequence: 16.4 % in both replicates
+  (observed 17.9 %; Broad design 0.2 %). 5,570 of 148,488 indels (3.8 %) have no repeat-matched
+  position other than their own and move by the Broad rule (4,490 in a repeat, 1,080 others).
+- **Repeat-matched indel null, Liver-HCC-public (2 replicates, `--test_indels`).** λ over all
+  null elements changes by less than 0.01 for every caller and combination. No null
+  element at q < 0.1. λ over the elements that hold a null indel, Broad to repeat: OncodriveFML
+  1.188 to 1.173 and 1.172 to 1.129; ActiveDriverWGS 1.579 to 1.548 and 1.533 to 1.533.
+- **Repeat-matched indel null, SYNTH-NC v3 (2 replicates, `--test_indels`).** No null element at
+  q < 0.1. 143 of 11,511 indels move by the Broad rule (27 in a repeat, 116 others). λ over the
+  elements that hold a null indel (about 1,400 elements), Broad to repeat: OncodriveFML 1.263 to
+  1.284 and 1.268 to 1.439.
+- **Interpretation, fixed before the runs.** Repeat-rich elements would have been reported as a
+  source of false indel hits if, under the repeat model, a replicate and method had more than one
+  null element at q < 0.1 or OncodriveFML's λ over indel-holding elements in Liver-HCC-public
+  exceeded 1.2. Neither happened: the repeat-matched null shows no excess of null hits in
+  repeats. The inflation of OncodriveFML on indel-holding elements is reduced only slightly by
+  matching the repeat context, so it does not come mainly from repeats, and `--test_indels` stays
+  off by default.
+- **Not decided here.** The defaults are unchanged. Whether the PCAWG Sanger steps or the repeat
+  model become the default will be decided at the next re-baseline, with more replicates.
+
 ## Opt-in callers: OncodriveCLUSTL and `--consensus_callers`
 
 Branch `feat/new-callers` on Karakoram, SYNTH-NC `test_full`. Run A: `--run_oncodriveclustl true

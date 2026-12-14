@@ -1,0 +1,4 @@
+##description: test CDS for the SIMULATENULL exclusion (chr5:1,210,001-1,220,000, split in two overlapping features)
+chr5	test	gene	1200001	1300000	.	+	.	gene_id "TEST1"; gene_name "TEST1";
+chr5	test	CDS	1210001	1216000	.	+	0	gene_id "TEST1"; gene_name "TEST1";
+chr5	test	CDS	1215001	1220000	.	+	0	gene_id "TEST1"; gene_name "TEST1";

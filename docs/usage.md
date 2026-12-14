@@ -466,6 +466,29 @@ None of these options filters a mutation or changes a p- or q-value; they add fi
   When the label is on a combination (`ebm` or `acat`) and not on a caller, `--combination_method`
   selects the other combination.
 
+  Three options change how the neutral copies are made. All are off by default, and the default
+  null is unchanged:
+
+  - `--null_exclude_drivers` removes, before the move, the SNVs in the coding sequence (the CDS
+    features of the GENCODE GTF of the run) and in the TERT promoter, NEAT1 and MALAT1
+    (`assets/null_exclude_regions.GRCh38.bed`). This is step 1 of PCAWG's Sanger simulation
+    (Rheinbay et al. 2020, Supplementary Information section 6).
+  - `--null_min_distance 50` drops a moved SNV that lands within 50 bases of its original position;
+    it is not drawn again. This is step 3 of the same simulation. Together with
+    `--null_exclude_drivers` the null follows the published Sanger design.
+  - `--null_indel_model repeat` (with `--test_indels`) moves each indel only to positions with the
+    same repeat context: the number of consecutive copies of the indel's sequence at the new position
+    is the same as at the original one (0 to 10, or 11 or more), and a deletion inside a repeat keeps
+    its sequence. A deletion outside a repeat keeps only its length, as in Broad. With the default
+    `broad` (PCAWG's Broad design), most indels in a repeat move out of it, so that null does not test
+    whether repeat-rich elements give false indel hits. An indel with no other position of its kind in
+    the window moves by the Broad rule instead, so no indel keeps its real position; these are counted
+    (`indels_broad_fallback_repeat`, `indels_broad_fallback_other`). This model is in-house: none of
+    PCAWG's simulations matched repeat context.
+
+  The counts of each option are written to `null_calibration/simulation/<cohort>.null<r>.null_summary.tsv`
+  ([output](output.md#null-calibration)); their effect on the calibration is in `docs/validation.md`.
+
 ## Annotation layers
 
 They run on the significant elements only (`is_consensus`); a cohort without one publishes no

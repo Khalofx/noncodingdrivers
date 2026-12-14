@@ -1,0 +1,106 @@
+nextflow_pipeline {
+
+    name "Test pipeline: options of the null simulation (task 1.6, D70)"
+    script "../main.nf"
+    tag "pipeline"
+
+    // The PCAWG Sanger options reach SIMULATENULL: the exclusion (CDS of tests/data/simulatenull/cds.gtf: 23 SNVs; TERT
+    // promoter of the asset: 10 SNVs) and the 50-base minimum distance. Null calibration with one replicate. SNVs only:
+    // with --test_indels the GTF would also switch on the indel-process check, which this minimal GTF cannot serve.
+    test("-profile test - null with the exclusion and the minimum distance") {
+
+        when {
+            params {
+                outdir               = "$outputDir"
+                run_null_calibration = true
+                null_replicates      = 1
+                null_exclude_drivers = true
+                gencode_gtf          = "${projectDir}/tests/data/simulatenull/cds.gtf"
+                null_min_distance    = 50
+            }
+        }
+
+        then {
+            def summary = path("$outputDir/null_calibration/simulation/SYNTH-TERT.null1.null_summary.tsv").readLines().drop(1)
+                .collectEntries { line -> def f = line.tokenize('\t'); [ f[0], f[1] ] }
+            def cal = path("$outputDir/null_calibration/SYNTH-TERT.null_calibration.tsv").readLines()
+            assert workflow.success
+            assertAll(
+                { assert summary.snvs_excluded_regions == '33' },
+                { assert summary.containsKey('snvs_dropped_near_original') },
+                { assert !summary.containsKey('indels_in') },
+                { assert cal.size() > 1 },
+                // software versions (versions.yml of the run, Nextflow version removed)
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/noncodingdrivers_software_mqc_versions.yml")).match() }
+            )
+        }
+    }
+
+    // The repeat-matched indel model reaches SIMULATENULL with --test_indels: the summary carries the indel metrics and
+    // the two fallback counters, which are written only by the repeat model. The test cohort's one deletion (D11,
+    // CT>C) is written in VCF notation, not the canonical '-' notation, so no indel is carried here (indels_in 0,
+    // non_snv_not_carried 2 with the DNP); moved indels are tested on the module (modules/local/simulatenull/tests).
+    test("-profile test - null with the repeat indel model") {
+
+        when {
+            params {
+                outdir               = "$outputDir"
+                run_null_calibration = true
+                null_replicates      = 1
+                test_indels          = true
+                null_indel_model     = 'repeat'
+            }
+        }
+
+        then {
+            def summary = path("$outputDir/null_calibration/simulation/SYNTH-TERT.null1.null_summary.tsv").readLines().drop(1)
+                .collectEntries { line -> def f = line.tokenize('\t'); [ f[0], f[1] ] }
+            assert workflow.success
+            assertAll(
+                { assert summary.indels_in == '0' && summary.non_snv_not_carried == '2' },
+                { assert summary.indels_broad_fallback_repeat == '0' && summary.indels_broad_fallback_other == '0' },
+                { assert !summary.containsKey('snvs_excluded_regions') && !summary.containsKey('snvs_dropped_near_original') },
+                // software versions (versions.yml of the run, Nextflow version removed)
+                { assert snapshot(removeNextflowVersion("$outputDir/pipeline_info/noncodingdrivers_software_mqc_versions.yml")).match() }
+            )
+        }
+    }
+
+    test("--null_exclude_drivers without a GTF stops before any task") {
+
+        when {
+            params {
+                outdir               = "$outputDir"
+                run_null_calibration = true
+                null_exclude_drivers = true
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.trace.tasks().size() == 0 },
+                { assert (workflow.stdout + workflow.stderr).any { line -> line.contains('NULL_EXCLUDE_GTF_MISSING') } }
+            )
+        }
+    }
+
+    test("--null_indel_model repeat without --test_indels stops before any task") {
+
+        when {
+            params {
+                outdir               = "$outputDir"
+                run_null_calibration = true
+                null_indel_model     = 'repeat'
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.trace.tasks().size() == 0 },
+                { assert (workflow.stdout + workflow.stderr).any { line -> line.contains('NULL_INDEL_MODEL_NEEDS_INDELS') } }
+            )
+        }
+    }
+}

@@ -20,6 +20,8 @@ nextflow_process {
                 input[0] = [ [ id:'synth_tert', cohort:'synth_tert', assembly:'GRCh38' ], file("\${td}/mutations.tsv", checkIfExists: true), 1, 2 ]
                 input[1] = [ [ id:'GRCh38' ], file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa", checkIfExists: true),
                              file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa.fai", checkIfExists: true) ]
+                input[2] = []
+                input[3] = []
                 """
             }
         }
@@ -56,6 +58,8 @@ nextflow_process {
                 input[0] = [ [ id:'indels', cohort:'indels', assembly:'GRCh38' ], file("${projectDir}/tests/data/activedriverwgs/mutations_indels.tsv", checkIfExists: true), 1, 2 ]
                 input[1] = [ [ id:'GRCh38' ], file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa", checkIfExists: true),
                              file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa.fai", checkIfExists: true) ]
+                input[2] = []
+                input[3] = []
                 """
             }
         }
@@ -89,6 +93,8 @@ nextflow_process {
                 input[0] = [ [ id:'synth_tert', cohort:'synth_tert', assembly:'GRCh38' ], file("\${td}/mutations.tsv", checkIfExists: true), 1, 2 ]
                 input[1] = [ [ id:'GRCh38' ], file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa", checkIfExists: true),
                              file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa.fai", checkIfExists: true) ]
+                input[2] = []
+                input[3] = []
                 """
             }
         }
@@ -96,6 +102,78 @@ nextflow_process {
         then {
             assert process.success
             assert snapshot(process.out.mutations, process.out.summary).match()
+        }
+    }
+
+    // --null_exclude_drivers and --null_min_distance (PCAWG Sanger steps 1 and 3; D70): tests/data/simulatenull/cds.gtf has CDS
+    // over chr5:1,210,001-1,220,000 (23 SNVs of the cohort) and the asset holds the TERT promoter (10 SNVs: the planted C228T).
+    test("synth_tert - replicate 1 - seed 2 - exclusion and minimum distance") {
+
+        when {
+            params {
+                null_min_distance = 50
+            }
+            process {
+                """
+                def td = "\${params.pipelines_testdata_base_path}data/synthetic_tert"
+                input[0] = [ [ id:'synth_tert', cohort:'synth_tert', assembly:'GRCh38' ], file("\${td}/mutations.tsv", checkIfExists: true), 1, 2 ]
+                input[1] = [ [ id:'GRCh38' ], file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa", checkIfExists: true),
+                             file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa.fai", checkIfExists: true) ]
+                input[2] = file("${projectDir}/tests/data/simulatenull/cds.gtf", checkIfExists: true)
+                input[3] = file("${projectDir}/assets/null_exclude_regions.GRCh38.bed", checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.mutations[0][2]).readLines().drop(1).collect { r -> r.split('\t', -1) }
+            def summary = path(process.out.summary[0][2]).readLines().drop(1).collectEntries { line -> def f = line.tokenize('\t'); [ f[0], f[1] ] }
+            assert process.success
+            assertAll(
+                { assert summary.snvs_in == '461' && summary.snvs_excluded_regions == '33' },
+                { assert summary.snvs_dropped_near_original.toInteger() >= 0 },
+                { assert summary.contig_absent_dropped == '1' },                                                     // the chrM row
+                { assert (summary.snvs_out as int) + (summary.duplicates_collapsed as int) + (summary.snvs_dropped_near_original as int) == 461 - 33 - 1 },
+                { assert rows.size() == summary.snvs_out.toInteger() },
+                { assert snapshot(process.out.mutations, process.out.summary).match() }
+            )
+        }
+    }
+
+    // --null_indel_model repeat (D70): the indels keep their repeat class, deletions in a repeat their sequence; none of these
+    // six indels lacks another position of its kind, so none takes the Broad fallback
+    test("mutations_indels - replicate 1 - seed 2 - indels - repeat model") {
+
+        when {
+            params {
+                test_indels = true
+                null_indel_model = 'repeat'
+            }
+            process {
+                """
+                def td = "\${params.pipelines_testdata_base_path}data/synthetic_tert"
+                input[0] = [ [ id:'indels', cohort:'indels', assembly:'GRCh38' ], file("${projectDir}/tests/data/activedriverwgs/mutations_indels.tsv", checkIfExists: true), 1, 2 ]
+                input[1] = [ [ id:'GRCh38' ], file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa", checkIfExists: true),
+                             file("\${td}/harmonisation/GRCh38.chr5_1-1400000.fa.fai", checkIfExists: true) ]
+                input[2] = []
+                input[3] = []
+                """
+            }
+        }
+
+        then {
+            def rows = path(process.out.mutations[0][2]).readLines().drop(1).collect { r -> r.split('\t', -1) }
+            def summary = path(process.out.summary[0][2]).readLines().drop(1).collectEntries { line -> def f = line.tokenize('\t'); [ f[0], f[1] ] }
+            def obs = path("${projectDir}/tests/data/activedriverwgs/mutations_indels.tsv").readLines().drop(1).collect { r -> r.split('\t', -1) }
+            def dels = { tab -> tab.findAll { r -> r[5] == 'DEL' && r[4] == '-' }.collect { r -> [ r[0], r[3] ] }.sort() }
+            assert process.success
+            assertAll(
+                { assert summary.indels_in == '6' && summary.indels_out == '6' && summary.containsKey('indels_broad_fallback_repeat') && summary.containsKey('indels_broad_fallback_other') },
+                { assert dels(rows).collect { r -> r[1].size() } == dels(obs).collect { r -> r[1].size() } },          // lengths kept
+                { assert summary.indels_broad_fallback_repeat == '0' && summary.indels_broad_fallback_other == '0' },
+                { assert rows.findAll { r -> r[5] == 'INS' }.collect { r -> r[4] }.sort() == [ 'CA', 'T' ] },
+                { assert snapshot(process.out.mutations, process.out.summary).match() }
+            )
         }
     }
 }

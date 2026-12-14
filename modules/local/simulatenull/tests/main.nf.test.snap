@@ -1,4 +1,35 @@
 {
+    "mutations_indels - replicate 1 - seed 2 - indels - repeat model": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "indels",
+                        "cohort": "indels",
+                        "assembly": "GRCh38"
+                    },
+                    1,
+                    "indels.null1.mutations.tsv:md5,d19be8f667ebd0320233cdf285d89469"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "indels",
+                        "cohort": "indels",
+                        "assembly": "GRCh38"
+                    },
+                    1,
+                    "indels.null1.null_summary.tsv:md5,adf92cac4c6db741b93d1a878a6c3812"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-14T14:40:55.794145758",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    },
     "mutations_indels - replicate 1 - seed 2 - indels": {
         "content": [
             [
@@ -25,6 +56,37 @@
             ]
         ],
         "timestamp": "2026-12-12T08:56:14.123626938",
+        "meta": {
+            "nf-test": "0.9.4",
+            "nextflow": "25.10.4"
+        }
+    },
+    "synth_tert - replicate 1 - seed 2 - exclusion and minimum distance": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "synth_tert",
+                        "cohort": "synth_tert",
+                        "assembly": "GRCh38"
+                    },
+                    1,
+                    "synth_tert.null1.mutations.tsv:md5,be566b141ff51cf520c4a476db47be79"
+                ]
+            ],
+            [
+                [
+                    {
+                        "id": "synth_tert",
+                        "cohort": "synth_tert",
+                        "assembly": "GRCh38"
+                    },
+                    1,
+                    "synth_tert.null1.null_summary.tsv:md5,d439e3bde8ef841bf5b7ddf95b102284"
+                ]
+            ]
+        ],
+        "timestamp": "2026-12-14T14:40:44.628770696",
         "meta": {
             "nf-test": "0.9.4",
             "nextflow": "25.10.4"

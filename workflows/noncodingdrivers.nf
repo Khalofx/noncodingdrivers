@@ -330,7 +330,10 @@ workflow NONCODINGDRIVERS {
             callers,
             params.null_replicates,
             params.seed,
-            element_classes
+            element_classes,
+            // --null_exclude_drivers: the PCAWG Sanger exclusion (CDS of the GTF, TERT promoter, NEAT1, MALAT1)
+            params.null_exclude_drivers ? file(refs.gencode_gtf, checkIfExists: true) : [],
+            params.null_exclude_drivers ? file("${projectDir}/assets/null_exclude_regions.GRCh38.bed", checkIfExists: true) : []
         )
         ch_null_calibration = NULL_CALIBRATION.out.calibration
         ch_null_fpr         = NULL_CALIBRATION.out.fpr

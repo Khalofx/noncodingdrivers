@@ -23,13 +23,17 @@ workflow NULL_CALIBRATION {
     replicates    // integer: null replicates per cohort
     seed          // integer: replicate r uses seed + r
     element_classes // path: class table of the observed run (same FDR scope on the null copies), or []
+    exclude_gtf   // path: GENCODE GTF whose CDS SNVs are removed before the move (--null_exclude_drivers), or []
+    exclude_bed   // path: further regions removed before the move (--null_exclude_drivers), or []
 
     main:
     def null_callers = callers - [ 'mutenricher' ]
     def with_adwgs = 'activedriverwgs' in null_callers
     SIMULATENULL(
         ch_mutations.combine(channel.of(1..replicates)).map { meta, tsv, r -> [ meta, tsv, r, seed + r ] },
-        ch_fasta
+        ch_fasta,
+        exclude_gtf,
+        exclude_bed
     )
     // Each replicate is its own cohort id, so the reused subworkflow keeps them apart
     def ch_null_tables = SIMULATENULL.out.mutations
