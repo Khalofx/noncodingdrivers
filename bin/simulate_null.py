@@ -22,6 +22,24 @@ The draw is uniform over the candidate positions, the original one included. Ind
 the deletion's REF differs from the FASTA, or a neighbour is not ACGT or lies outside the contig.
 Multi-base substitutions are still not carried.
 
+Options added in task 1.6 (D70), all off by default (the table without them is unchanged):
+  --exclude-gtf / --exclude-bed  the PCAWG Sanger step 1: before the move, SNVs inside the CDS features of
+      a GTF (1-based, closed) or inside the rows of a BED (0-based, half-open) are removed
+      (snvs_excluded_regions). The pipeline passes the run's GENCODE GTF and assets/null_exclude_regions.GRCh38.bed
+      (TERT promoter, NEAT1, MALAT1). SNVs only.
+  --min-distance N  the PCAWG Sanger step 3: a moved SNV whose new position is within N bases of its
+      original one (the original position included) is dropped, not drawn again
+      (snvs_dropped_near_original). SNVs only.
+  --indel-model repeat  the Broad candidates restricted to the same repeat context. t = the number of
+      consecutive copies of the indel's sequence S at the position (deletion: 1 + the copies following
+      the deleted copy; insertion: the copies following the anchor base), in the classes 0, 1, ..., 10
+      and 11 or more. A deletion in a repeat (t >= 2) keeps S and its class; a deletion with t = 1 keeps
+      only its length (as Broad) and moves to a position whose deleted bases are not followed by a copy
+      of themselves. An insertion keeps S (as Broad) and its class. An indel that has no candidate but
+      its own position moves by the Broad rule instead (indels_broad_fallback_repeat for t >= 2,
+      indels_broad_fallback_other otherwise).
+The new summary metrics are written only when their option is on.
+
 Deterministic: numpy PCG64 seeded with --seed; contigs in FASTA-index order, classes 0..31, SNVs
 in table order within a class. Indels draw from a second generator (seed sequence [--seed, 1]), in
 table order within a contig, so the SNV rows of the null table do not depend on --indels. Output
@@ -86,8 +104,40 @@ def context_classes(codes):
     return cls, fwd
 
 
-def move_indels(sub, codes, window, rng, counts):
-    """New (pos, ref, alt) of the indel rows of one contig (PCAWG Broad design); None for a dropped row."""
+REPEAT_CLASS_MAX = 11      # repeat classes t = 0 .. 10 and 11 or more
+REPEAT_COUNT_CAP = 30      # copies are counted up to this number
+
+
+def copies_following(codes, starts, unit, cap=REPEAT_COUNT_CAP):
+    """Number of consecutive copies of unit (base codes) that start at each of starts (int array)."""
+    starts = np.asarray(starts, dtype=np.int64)
+    L = unit.size
+    k = np.zeros(starts.size, dtype=np.int64)
+    active = np.ones(starts.size, dtype=bool)
+    offs = np.arange(L, dtype=np.int64)
+    for step in range(cap):
+        idx = np.flatnonzero(active)
+        if idx.size == 0:
+            break
+        first = starts[idx] + step * L
+        inside = first + L <= codes.size
+        ok = np.zeros(idx.size, dtype=bool)
+        if inside.any():
+            win = codes[first[inside, None] + offs[None, :]]
+            ok[inside] = (win == unit[None, :]).all(axis=1)
+        k[idx[ok]] += 1
+        active[idx[~ok]] = False
+    return k
+
+
+def repeat_class(t):
+    return np.minimum(t, REPEAT_CLASS_MAX)
+
+
+def move_indels(sub, codes, window, rng, counts, model="broad"):
+    """New (pos, ref, alt) of the indel rows of one contig (PCAWG Broad design, or Broad restricted to the
+    same repeat context with model 'repeat'); None for a dropped row."""
+    repeat = model == "repeat"
     n = codes.size
     draws = rng.random(len(sub))
     out = []
@@ -118,6 +168,22 @@ def move_indels(sub, codes, window, rng, counts):
                 cs = np.concatenate(([0], np.cumsum(other)))
                 ok &= (cs[L:L + ok.size] - cs[:ok.size]) == 0
             cand = lo + np.flatnonzero(ok)
+            if repeat:
+                unit = codes[s:s + L]
+                t0 = repeat_class(1 + copies_following(codes, [s + L], unit))[0]
+                if t0 >= 2:                                              # in a repeat: same sequence and copy number
+                    rc = cand[(codes[cand[:, None] + np.arange(L)[None, :]] == unit[None, :]).all(axis=1)]
+                    rc = rc[repeat_class(1 + copies_following(codes, rc + L, unit)) == t0]
+                else:                                                    # not in a repeat: length only (Broad), no copy follows
+                    nxt = cand[:, None] + L + np.arange(L)[None, :]
+                    inside = (cand + 2 * L) <= n
+                    follows = np.zeros(cand.size, dtype=bool)
+                    follows[inside] = (codes[nxt[inside]] == codes[cand[inside, None] + np.arange(L)[None, :]]).all(axis=1)
+                    rc = cand[~follows]
+                if rc.size > 1:
+                    cand = rc
+                else:                                                    # only its own position: Broad candidates
+                    counts["indels_broad_fallback_repeat" if t0 >= 2 else "indels_broad_fallback_other"] += 1
             q = int(cand[int(u * cand.size)])
             counts["indels_drawn_at_original"] += int(q == s)
             out.append((q + 1, "".join("ACGT"[k] for k in codes[q:q + L]), "-"))
@@ -131,10 +197,61 @@ def move_indels(sub, codes, window, rng, counts):
                 counts["indel_input_not_left_aligned"] += 1              # stays so: anchor base and sequence are kept
             lo, hi = max(0, s - window), min(n - 2, s + window)          # candidate anchors lo .. hi
             cand = lo + np.flatnonzero((codes[lo:hi + 1] == codes[s]) & (codes[lo + 1:hi + 2] == codes[s + 1]))
+            if repeat:                                                   # same number of copies after the anchor
+                unit = LUT[np.frombuffer(alt.encode(), dtype=np.uint8)]
+                t0 = repeat_class(copies_following(codes, [s + 1], unit))[0]
+                rc = cand[repeat_class(copies_following(codes, cand + 1, unit)) == t0]
+                if rc.size > 1:
+                    cand = rc
+                else:                                                    # only its own position: Broad candidates
+                    counts["indels_broad_fallback_repeat" if t0 >= 2 else "indels_broad_fallback_other"] += 1
             q = int(cand[int(u * cand.size)])
             counts["indels_drawn_at_original"] += int(q == s)
             out.append((q + 1, "-", alt))
     return out
+
+
+def read_regions(gtf, bed):
+    """0-based half-open intervals per contig, merged: the CDS features of a GTF and the rows of a BED."""
+    import gzip
+    raw = {}
+    if gtf:
+        opener = gzip.open if gtf.endswith(".gz") else open
+        with opener(gtf, "rt") as fh:
+            for line in fh:
+                if line.startswith("#"):
+                    continue
+                f = line.split("\t", 5)
+                if len(f) > 4 and f[2] == "CDS":
+                    raw.setdefault(f[0], []).append((int(f[3]) - 1, int(f[4])))
+    if bed:
+        with open(bed) as fh:
+            for line in fh:
+                if not line.strip() or line.startswith(("#", "track", "browser")):
+                    continue
+                f = line.split("\t")
+                raw.setdefault(f[0], []).append((int(f[1]), int(f[2])))
+    merged = {}
+    for chrom, iv in raw.items():
+        iv.sort()
+        out = [list(iv[0])]
+        for a, b in iv[1:]:
+            if a <= out[-1][1]:
+                out[-1][1] = max(out[-1][1], b)
+            else:
+                out.append([a, b])
+        arr = np.array(out, dtype=np.int64)
+        merged[chrom] = (arr[:, 0], arr[:, 1])
+    return merged
+
+
+def inside_regions(chrom, pos0, regions):
+    """Whether each 0-based position lies inside the merged intervals of its contig."""
+    if chrom not in regions:
+        return np.zeros(pos0.size, dtype=bool)
+    starts, ends = regions[chrom]
+    k = np.searchsorted(starts, pos0, side="right") - 1
+    return (k >= 0) & (pos0 < ends[np.clip(k, 0, None)])
 
 
 def main():
@@ -145,9 +262,19 @@ def main():
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--window", type=int, default=50000)
     ap.add_argument("--indels", action="store_true", help="also move INS and DEL rows (PCAWG Broad design)")
+    ap.add_argument("--indel-model", choices=["broad", "repeat"], default="broad",
+                    help="repeat: Broad candidates restricted to the same repeat context (needs --indels)")
+    ap.add_argument("--min-distance", type=int, default=0,
+                    help="drop a moved SNV within this many bases of its original position (PCAWG Sanger: 50; 0 = off)")
+    ap.add_argument("--exclude-gtf", help="remove the SNVs inside the CDS features of this GTF before the move")
+    ap.add_argument("--exclude-bed", help="remove the SNVs inside the rows of this BED before the move")
     ap.add_argument("--output", required=True)
     ap.add_argument("--summary", required=True)
     args = ap.parse_args()
+    if args.indel_model != "broad" and not args.indels:
+        sys.exit("SIMULATENULL: --indel-model repeat needs --indels")
+    if args.min_distance < 0:
+        sys.exit("SIMULATENULL: --min-distance must be 0 or more")
 
     tab = pd.read_csv(args.mutations, sep="\t", dtype=str, keep_default_na=False)
     missing = {"sample", "chrom", "pos", "ref", "alt", "vtype"} - set(tab.columns)
@@ -179,6 +306,14 @@ def main():
     counts["contig_absent_dropped"] = int((~snv["chrom"].isin(known)).sum())
     if args.indels:
         icounts["indel_contig_absent_dropped"] = int((~indel["chrom"].isin(known)).sum())
+        if args.indel_model == "repeat":
+            icounts["indels_broad_fallback_repeat"] = 0
+            icounts["indels_broad_fallback_other"] = 0
+    regions = read_regions(args.exclude_gtf, args.exclude_bed) if (args.exclude_gtf or args.exclude_bed) else None
+    if regions is not None:
+        counts["snvs_excluded_regions"] = 0
+    if args.min_distance > 0:
+        counts["snvs_dropped_near_original"] = 0
     parts = []
     iparts = []
     with open(args.fasta, "rb") as fasta:
@@ -189,7 +324,7 @@ def main():
                 continue
             codes = read_contig(fasta, length, offset, linebases, linewidth)
             if not isub.empty:
-                new = move_indels(isub, codes, args.window, rng_indel, icounts)
+                new = move_indels(isub, codes, args.window, rng_indel, icounts, args.indel_model)
                 kept = [k for k, v in enumerate(new) if v is not None]
                 imoved = isub.iloc[kept][["sample", "chrom", "vtype", "order"]].copy()
                 imoved["pos"] = [new[k][0] for k in kept]
@@ -208,6 +343,10 @@ def main():
             counts["ref_mismatch_dropped"] += int((~ok_ref).sum())
             mcls = np.where(ok_ref, cls[p], 255)
             counts["context_undefined_dropped"] += int((ok_ref & (mcls == 255)).sum())
+            if regions is not None:                                      # PCAWG Sanger step 1 (--exclude-gtf, --exclude-bed)
+                excl = (mcls != 255) & inside_regions(name, pos0, regions)
+                counts["snvs_excluded_regions"] += int(excl.sum())
+                mcls = np.where(excl, 255, mcls)
             new_pos = np.full(pos0.size, -1, dtype=np.int64)
             flip = np.zeros(pos0.size, dtype=bool)
             for k in range(32):
@@ -220,6 +359,10 @@ def main():
                 pick = cand[lo + np.floor(rng.random(sel.size) * (hi - lo)).astype(np.int64)]
                 new_pos[sel] = pick
                 flip[sel] = fwd[pos0[sel]] != fwd[pick]
+            if args.min_distance > 0:                                    # PCAWG Sanger step 3 (--min-distance)
+                near = (new_pos >= 0) & (np.abs(new_pos - pos0) <= args.min_distance)
+                counts["snvs_dropped_near_original"] += int(near.sum())
+                new_pos[near] = -1
             keep = new_pos >= 0
             moved = sub.loc[keep, ["sample", "chrom", "ref", "alt", "order"]].copy()
             moved["pos"] = new_pos[keep] + 1

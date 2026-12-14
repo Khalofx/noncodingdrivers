@@ -1,0 +1,8 @@
+# Regions whose SNVs the PCAWG Sanger null removes before simulation, besides the coding sequence (Rheinbay et al. 2020,
+# Supplementary Information section 6): the TERT promoter, NEAT1 and MALAT1. Read by bin/simulate_null.py with
+# --null_exclude_drivers; the CDS comes from the run's GENCODE GTF. BED, 0-based half-open, GRCh38 (UCSC names).
+# TERT promoter: element promCore__TERT__ENSG00000164362.23 of the default catalogue. NEAT1 (ENSG00000245532.13) and
+# MALAT1 (ENSG00000251562.13): gene spans of GENCODE v50 basic.
+chr5	1294989	1295285	TERT_promoter
+chr11	65422773	65445540	NEAT1
+chr11	65497605	65508073	MALAT1

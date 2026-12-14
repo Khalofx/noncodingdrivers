@@ -34,6 +34,8 @@ nextflow_workflow {
                 input[9]  = 2
                 input[10] = 100
                 input[11] = []
+                input[12] = []
+                input[13] = []
                 """
             }
         }
