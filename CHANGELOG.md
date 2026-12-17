@@ -226,6 +226,14 @@ Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://
 
 ### `Changed`
 
+- Regression reference `tests/regression/reference_rb17.json` for runs at the current defaults
+  (datasheet 1.4.0, q-values within each element class): the re-baseline of task 1.7 on the seven
+  benchmark cohorts, the pool `Digestive`, Liver-HCC-public and SYNTH-NC v3, with the null
+  calibration (results and the failed null-gate cells in `docs/validation.md`). The older references
+  stay for runs with the cohort scope or the Regulatory Build catalogue.
+- `-profile test_full` runs SYNTH-NC v3 (SNVs and indels, with an indel-only planted driver) in place
+  of v2.
+
 - OncodriveFML simulates with the cohort's trinucleotide signature
   (`assets/oncodrivefml.CADD_GRCh38.conf`: `[signature] method = 'complement'`,
   `normalize_by_sites = 'whole_genome'`; was `method = 'none'`), chosen by a pre-registered

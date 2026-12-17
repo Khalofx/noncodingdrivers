@@ -1,0 +1,670 @@
+{
+    "description": "Acceptance reference for khalofx/noncodingdrivers runs at the defaults of dev fbe4e8c (datasheet 1.4.0: PCAWG-style catalogue, --fdr_scope class, EBM, SNVs only): values of the rb17 re-baseline (task 1.7, D71; runs of 2026-12-14 to 2026-12-17 on a frozen copy of fbe4e8c) of the seven benchmark cohorts, the pool Digestive (ESAD-UK + LIRI-JP + PACA-CA), Liver-HCC-public (release parameters, and an ACAT resume) and SYNTH-NC v3, each with null calibration (3 replicates). q-values are class-scope; reference_pcawg_style.json (cohort scope, fed4b01) and reference_phase2.json stay for earlier runs.",
+    "pipeline_commit": "fbe4e8c",
+    "fdr_scope": "class",
+    "element_catalogue": {
+        "file": "GRCh38_pcawg_style.gencode_v50.bed",
+        "md5": "84c7a33b4d90e735095aabc99f9da559",
+        "rows": 2050985,
+        "ids": 642261,
+        "element_classes_md5": "249d07e54a08c66d3921b102f8f82abf",
+        "datasheet_version": "1.4.0"
+    },
+    "liver_hcc_public": {
+        "significant_annotations_acat": 33,
+        "loci": 27,
+        "tert": {
+            "element": "promCore__TERT__ENSG00000164362.23",
+            "rank": 3,
+            "snvs": 10,
+            "patients": 10,
+            "acat_q": 2.1735891696352902e-9,
+            "adwgs_p": 5.5343532104903805e-14,
+            "ofml_p": 0.37727,
+            "patient_rows": 10
+        }
+    },
+    "liri_jp": {
+        "candidates_acat": 36,
+        "loci": 31,
+        "min_acat_q": 1.72163181337026e-14
+    },
+    "paca_ca": {
+        "candidates_acat": 6,
+        "loci": 6,
+        "min_acat_q": 0.0031332279834515
+    },
+    "synth_nc": {
+        "version": 3,
+        "truth": "data/synth_nc_v3/SYNTH-NC.truth.json (test-datasets)",
+        "donors": 60,
+        "planted_drivers": 6,
+        "planted_decoys": 1,
+        "acat": {
+            "recovered": 5,
+            "decoy_significant": true,
+            "non_planted_significant": 0,
+            "missed": ["E7 enhancer_ENSR00000201123 (12 donors)"]
+        },
+        "ebm": {
+            "recovered": 5,
+            "decoy_significant": true,
+            "non_planted_significant": 0,
+            "missed": ["E7 enhancer_ENSR00000201123 (12 donors)"]
+        }
+    },
+    "combination_check": {
+        "acat_package_significant": {
+            "liver_hcc_public": 33,
+            "liri_jp": 36,
+            "paca_ca": 6
+        },
+        "ebm_significant": {
+            "liver_hcc_public": 44,
+            "liri_jp": 49,
+            "paca_ca": 5
+        },
+        "ebm_shared_with_acat": {
+            "liver_hcc_public": 26,
+            "liri_jp": 30,
+            "paca_ca": 3
+        },
+        "acat_only": {
+            "liver_hcc_public": 7,
+            "liri_jp": 6,
+            "paca_ca": 3
+        },
+        "ebm_only": {
+            "liver_hcc_public": 18,
+            "liri_jp": 19,
+            "paca_ca": 2
+        },
+        "tert_liver_hcc": {
+            "ebm_q": 1.80649635058718e-8,
+            "ebm_rank": 5,
+            "acat_q": 2.1735891696352902e-9,
+            "acat_rank": 3
+        }
+    },
+    "recovered_semantics": "recovered = planted true drivers (E1-E5 and the indel-only E7) at q < 0.1; with SNVs only (the default) E7 is expected to be missed; the spectrum decoy E6 is reported separately as decoy_significant.",
+    "significant_ebm": {
+        "CLLE-ES": 14,
+        "ESAD-UK": 49,
+        "LIRI-JP": 49,
+        "PACA-CA": 5,
+        "Digestive": 133,
+        "Liver-HCC-public": 44,
+        "MALY-DE": 91,
+        "MELA-AU": 370,
+        "PRAD-CA": 5,
+        "SYNTH-NC": 6
+    },
+    "consensus_significant": {
+        "CLLE-ES": 14,
+        "ESAD-UK": 49,
+        "LIRI-JP": 49,
+        "PACA-CA": 5,
+        "Digestive": 133,
+        "Liver-HCC-public": 44,
+        "MALY-DE": 91,
+        "MELA-AU": 370,
+        "PRAD-CA": 5,
+        "SYNTH-NC": 6,
+        "Liver-HCC-public_acat_run": 33
+    },
+    "consensus_sha256": {
+        "results": {
+            "CLLE-ES": "40dc7138e9dc4cdb021a8de473d6debe5fd071e110500c3916abdb0a8ea2946a",
+            "ESAD-UK": "ba2bb2c3aaa0b05e5ef1a0edd0b0a26ff4d22969e4311d99928df187b73cc091",
+            "LIRI-JP": "3585935944c3062664c3668a16da900c171ba5e3bda9bdb8de090d3844f23d9a",
+            "PACA-CA": "b4fa46878b6514457ca102451e4e600925809982a4cc4e7885001cb47e5fd60f",
+            "Digestive": "c7f2fe8de159933037a05bf7a891601bee5325a2cf964b43ac40e1b37adf8706",
+            "Liver-HCC-public": "11860a47823d515b721a9b9a60de80d5f3ce4887e18fc52aa99c97a8fa125226",
+            "MALY-DE": "8ca338fbf348672475f8ce96113b8cba454a2910451a1e746f289a6fa1c102d9",
+            "MELA-AU": "309889451722e438c2ef440577be18036ab48c048c4ca264898ea97dab468aa8",
+            "PRAD-CA": "2927997cd2289dbb711b2c3641efc54b4d1b61ca147ca3627a9c03ca7614d0d6",
+            "SYNTH-NC": "ca2117d693f0ede1ed363b1738e0eb07f6bf674cbe50609b6961a1c14c58a83c"
+        },
+        "results_sanger": {
+            "CLLE-ES": "40dc7138e9dc4cdb021a8de473d6debe5fd071e110500c3916abdb0a8ea2946a",
+            "ESAD-UK": "ba2bb2c3aaa0b05e5ef1a0edd0b0a26ff4d22969e4311d99928df187b73cc091",
+            "LIRI-JP": "3585935944c3062664c3668a16da900c171ba5e3bda9bdb8de090d3844f23d9a",
+            "PACA-CA": "b4fa46878b6514457ca102451e4e600925809982a4cc4e7885001cb47e5fd60f",
+            "Digestive": "c7f2fe8de159933037a05bf7a891601bee5325a2cf964b43ac40e1b37adf8706",
+            "Liver-HCC-public": "11860a47823d515b721a9b9a60de80d5f3ce4887e18fc52aa99c97a8fa125226",
+            "MALY-DE": "8ca338fbf348672475f8ce96113b8cba454a2910451a1e746f289a6fa1c102d9",
+            "MELA-AU": "309889451722e438c2ef440577be18036ab48c048c4ca264898ea97dab468aa8",
+            "PRAD-CA": "2927997cd2289dbb711b2c3641efc54b4d1b61ca147ca3627a9c03ca7614d0d6",
+            "SYNTH-NC": "ca2117d693f0ede1ed363b1738e0eb07f6bf674cbe50609b6961a1c14c58a83c"
+        },
+        "results_acat": {
+            "Liver-HCC-public": "bc49142aa9af257b99df1bf84f55d01e2bf60a944f143e3efb52e60568d3667b"
+        }
+    },
+    "null_calibration": {
+        "results": {
+            "CLLE-ES": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4314, 0.401, 0.456],
+                    "observed_lambda": 0.3618,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [1, 0, 0],
+                    "null_lambda": [1.0607, 1.0181, 1.1392],
+                    "observed_lambda": 0.7384,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [1, 0, 0],
+                    "null_lambda": [0.6019, 0.5438, 0.7307],
+                    "observed_lambda": 0.354,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.6, 0.5513, 0.6309],
+                    "observed_lambda": 0.4181,
+                    "status": "conservative"
+                }
+            },
+            "ESAD-UK": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4387, 0.4356, 0.4341],
+                    "observed_lambda": 0.4118,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [2, 0, 0],
+                    "null_lambda": [0.9658, 1.0075, 0.9339],
+                    "observed_lambda": 0.8779,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [1, 1, 1],
+                    "null_lambda": [0.5065, 0.5322, 0.4931],
+                    "observed_lambda": 0.4538,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5569, 0.5713, 0.5466],
+                    "observed_lambda": 0.5003,
+                    "status": "conservative"
+                }
+            },
+            "LIRI-JP": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4517, 0.4508, 0.4527],
+                    "observed_lambda": 0.4272,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [1, 0, 0],
+                    "null_lambda": [0.9677, 0.9858, 0.9897],
+                    "observed_lambda": 0.9115,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5327, 0.5416, 0.5487],
+                    "observed_lambda": 0.4893,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 1, 0],
+                    "null_lambda": [0.5729, 0.5853, 0.5897],
+                    "observed_lambda": 0.5269,
+                    "status": "conservative"
+                }
+            },
+            "PACA-CA": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4299, 0.4393, 0.4672],
+                    "observed_lambda": 0.4001,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.9709, 0.9301, 1.0119],
+                    "observed_lambda": 0.8576,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 1, 0],
+                    "null_lambda": [0.5424, 0.4938, 0.5587],
+                    "observed_lambda": 0.4432,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [1, 0, 0],
+                    "null_lambda": [0.5576, 0.5346, 0.5799],
+                    "observed_lambda": 0.4916,
+                    "status": "conservative"
+                }
+            },
+            "Digestive": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4498, 0.4519, 0.4524],
+                    "observed_lambda": 0.4247,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 2],
+                    "null_lambda": [0.9626, 0.9632, 0.9605],
+                    "observed_lambda": 0.8766,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [2, 0, 0],
+                    "null_lambda": [0.5262, 0.526, 0.5243],
+                    "observed_lambda": 0.4583,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [3, 1, 0],
+                    "null_lambda": [0.5809, 0.5796, 0.5797],
+                    "observed_lambda": 0.5148,
+                    "status": "conservative"
+                }
+            },
+            "Liver-HCC-public": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4512, 0.4558, 0.4566],
+                    "observed_lambda": 0.4324,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.98, 0.9864, 0.9879],
+                    "observed_lambda": 0.8947,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 1, 0],
+                    "null_lambda": [0.5398, 0.5422, 0.5422],
+                    "observed_lambda": 0.4815,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 1, 0],
+                    "null_lambda": [0.5857, 0.5846, 0.5928],
+                    "observed_lambda": 0.5295,
+                    "status": "conservative"
+                }
+            },
+            "MALY-DE": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 1],
+                    "null_lambda": [0.4133, 0.431, 0.4239],
+                    "observed_lambda": 0.4139,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.9653, 0.9455, 0.9617],
+                    "observed_lambda": 0.8667,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 0, 1],
+                    "null_lambda": [0.5019, 0.4925, 0.507],
+                    "observed_lambda": 0.4487,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 0, 1],
+                    "null_lambda": [0.5444, 0.5428, 0.5436],
+                    "observed_lambda": 0.4999,
+                    "status": "conservative"
+                }
+            },
+            "MELA-AU": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4143, 0.4144, 0.4122],
+                    "observed_lambda": 0.3688,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.9776, 0.98, 0.9807],
+                    "observed_lambda": 0.945,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4833, 0.4888, 0.4808],
+                    "observed_lambda": 0.4381,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5461, 0.5483, 0.5479],
+                    "observed_lambda": 0.4847,
+                    "status": "conservative"
+                }
+            },
+            "PRAD-CA": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4336, 0.4184, 0.4223],
+                    "observed_lambda": 0.382,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 1, 0],
+                    "null_lambda": [1.0147, 0.9487, 0.8862],
+                    "observed_lambda": 0.8605,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 0, 1],
+                    "null_lambda": [0.5746, 0.5622, 0.4877],
+                    "observed_lambda": 0.417,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 1, 1],
+                    "null_lambda": [0.5968, 0.5858, 0.5453],
+                    "observed_lambda": 0.4313,
+                    "status": "conservative"
+                }
+            },
+            "SYNTH-NC": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5054, 0.5301, 0.4439],
+                    "observed_lambda": 0.4341,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.9317, 1.0366, 1.191],
+                    "observed_lambda": 1.1287,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.575, 0.5449, 0.6458],
+                    "observed_lambda": 0.6946,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5576, 0.6257, 0.7032],
+                    "observed_lambda": 0.6015,
+                    "status": "conservative"
+                }
+            }
+        },
+        "results_sanger": {
+            "CLLE-ES": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.452, 0.381, 0.4552],
+                    "observed_lambda": 0.3618,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [1.1207, 1.2138, 0.9504],
+                    "observed_lambda": 0.7384,
+                    "status": "excluded_for_inflation"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5849, 0.5803, 0.5779],
+                    "observed_lambda": 0.354,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [1, 0, 0],
+                    "null_lambda": [0.6116, 0.5165, 0.5752],
+                    "observed_lambda": 0.4181,
+                    "status": "conservative"
+                }
+            },
+            "ESAD-UK": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4412, 0.4396, 0.4319],
+                    "observed_lambda": 0.4118,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 1, 0],
+                    "null_lambda": [0.9734, 0.9748, 0.9754],
+                    "observed_lambda": 0.8779,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 1, 1],
+                    "null_lambda": [0.5211, 0.526, 0.5167],
+                    "observed_lambda": 0.4538,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5675, 0.5654, 0.5542],
+                    "observed_lambda": 0.5003,
+                    "status": "conservative"
+                }
+            },
+            "LIRI-JP": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4463, 0.4565, 0.4507],
+                    "observed_lambda": 0.4272,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.9949, 0.9835, 0.9766],
+                    "observed_lambda": 0.9115,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5471, 0.5443, 0.5313],
+                    "observed_lambda": 0.4893,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 1, 0],
+                    "null_lambda": [0.5839, 0.5879, 0.5826],
+                    "observed_lambda": 0.5269,
+                    "status": "conservative"
+                }
+            },
+            "PACA-CA": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 1, 0],
+                    "null_lambda": [0.4574, 0.4517, 0.4672],
+                    "observed_lambda": 0.4001,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.9653, 0.9815, 0.9359],
+                    "observed_lambda": 0.8576,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [1, 1, 0],
+                    "null_lambda": [0.5326, 0.5164, 0.5198],
+                    "observed_lambda": 0.4432,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 1, 0],
+                    "null_lambda": [0.5896, 0.5511, 0.5581],
+                    "observed_lambda": 0.4916,
+                    "status": "conservative"
+                }
+            },
+            "Digestive": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4518, 0.4487, 0.4513],
+                    "observed_lambda": 0.4247,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.9545, 0.9595, 0.9638],
+                    "observed_lambda": 0.8766,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5245, 0.5174, 0.5251],
+                    "observed_lambda": 0.4583,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 0, 1],
+                    "null_lambda": [0.5784, 0.5762, 0.5793],
+                    "observed_lambda": 0.5148,
+                    "status": "conservative"
+                }
+            },
+            "Liver-HCC-public": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4513, 0.4488, 0.4563],
+                    "observed_lambda": 0.4324,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 1, 0],
+                    "null_lambda": [0.9813, 0.9886, 0.99],
+                    "observed_lambda": 0.8947,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [1, 1, 0],
+                    "null_lambda": [0.5381, 0.5373, 0.5533],
+                    "observed_lambda": 0.4815,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5802, 0.5843, 0.5964],
+                    "observed_lambda": 0.5295,
+                    "status": "conservative"
+                }
+            },
+            "MALY-DE": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4121, 0.4114, 0.4112],
+                    "observed_lambda": 0.4139,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [1.0077, 0.9607, 0.9892],
+                    "observed_lambda": 0.8667,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5221, 0.4994, 0.5119],
+                    "observed_lambda": 0.4487,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5569, 0.5164, 0.5405],
+                    "observed_lambda": 0.4999,
+                    "status": "conservative"
+                }
+            },
+            "MELA-AU": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.4141, 0.4144, 0.4136],
+                    "observed_lambda": 0.3688,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.9661, 0.9805, 0.9793],
+                    "observed_lambda": 0.945,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.481, 0.4827, 0.4837],
+                    "observed_lambda": 0.4381,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 1, 0],
+                    "null_lambda": [0.5429, 0.5433, 0.5446],
+                    "observed_lambda": 0.4847,
+                    "status": "conservative"
+                }
+            },
+            "PRAD-CA": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.463, 0.4261, 0.4707],
+                    "observed_lambda": 0.382,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 1, 0],
+                    "null_lambda": [0.9235, 1.0153, 1.0629],
+                    "observed_lambda": 0.8605,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5446, 0.5594, 0.5696],
+                    "observed_lambda": 0.417,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.5917, 0.5805, 0.5786],
+                    "observed_lambda": 0.4313,
+                    "status": "conservative"
+                }
+            },
+            "SYNTH-NC": {
+                "activedriverwgs": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.3412, 0.3937, 0.5269],
+                    "observed_lambda": 0.4341,
+                    "status": "conservative"
+                },
+                "oncodrivefml": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [1.0559, 1.076, 0.9861],
+                    "observed_lambda": 1.1287,
+                    "status": "within_band"
+                },
+                "ebm": {
+                    "null_q_lt_0.1": [1, 0, 0],
+                    "null_lambda": [0.465, 0.6378, 0.5757],
+                    "observed_lambda": 0.6946,
+                    "status": "conservative"
+                },
+                "acat": {
+                    "null_q_lt_0.1": [0, 0, 0],
+                    "null_lambda": [0.448, 0.6119, 0.5705],
+                    "observed_lambda": 0.6015,
+                    "status": "conservative"
+                }
+            }
+        }
+    }
+}
