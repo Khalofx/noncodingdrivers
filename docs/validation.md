@@ -12,12 +12,83 @@ data producers), but no licence was found that permits redistributing donor-leve
 2026-12-09). The regression runs are therefore made on the Karakoram cluster, where the baseline
 folders are kept read-only. All runs are GRCh38.
 
-Since datasheet 1.3.0 (the PCAWG-style element catalogue), the acceptance reference for current runs
-is `tests/regression/reference_pcawg_style.json` (the re-baseline on that catalogue, below; provenance
-in `PROVENANCE.md`). `tests/regression/reference_phase2.json` holds the values of the Phase 2
-re-baseline on the Regulatory Build catalogue, and `baseline.json` stays the frozen pre-v1 baseline;
+The acceptance reference for current runs (datasheet 1.4.0, q-values within each element class) is
+`tests/regression/reference_rb17.json` (the re-baseline of task 1.7, below; provenance in
+`PROVENANCE.md`). `tests/regression/reference_pcawg_style.json` holds the values of the re-baseline on
+the PCAWG-style catalogue with q-values over the cohort, `tests/regression/reference_phase2.json` those
+of the Phase 2 re-baseline on the Regulatory Build catalogue, and `baseline.json` stays the frozen pre-v1 baseline;
 the sections after the Phase 2 re-baseline describe runs made before those fixes, at the commit each
 names.
+
+## Re-baseline at the current defaults (task 1.7)
+
+Runs of a frozen copy of `fbe4e8c` on Karakoram (2026-12-14 to 2026-12-17) at the defaults of that
+commit: the PCAWG-style catalogue of datasheet 1.4.0, q-values within each element class
+(`--fdr_scope class`), EBM, SNVs only, and the null calibration with 3 replicates. Cohorts: CLLE-ES,
+MALY-DE, MELA-AU and PRAD-CA (hg19 MAF, `--allow_hg19_liftover`); ESAD-UK, LIRI-JP and PACA-CA in one
+run with the pool `Digestive` of the three (`--pooled_cohorts`); Liver-HCC-public with its release
+parameters and the null calibration (and an ACAT resume); and SYNTH-NC v3. Each run was resumed once
+more with `--null_exclude_drivers --null_min_distance 50` (a paired arm: same seeds, only the null
+replicates run again). The criteria were written before the runs. The acceptance values are in
+`tests/regression/reference_rb17.json`.
+
+**Null calibration** (default null; λ averaged over the 3 replicates, in brackets the largest number
+of null elements at q < 0.1 in any replicate):
+
+| Cohort or pool   | ActiveDriverWGS | OncodriveFML | EBM      |
+| ---------------- | --------------- | ------------ | -------- |
+| MELA-AU          | 0.41 (0)        | 0.98 (0)     | 0.48 (0) |
+| ESAD-UK          | 0.44 (0)        | 0.97 (2)     | 0.51 (1) |
+| CLLE-ES          | 0.43 (0)        | 1.07 (1)     | 0.63 (1) |
+| MALY-DE          | 0.42 (1)        | 0.96 (0)     | 0.50 (1) |
+| PRAD-CA          | 0.42 (0)        | 0.95 (1)     | 0.54 (1) |
+| LIRI-JP          | 0.45 (0)        | 0.98 (1)     | 0.54 (0) |
+| PACA-CA          | 0.45 (0)        | 0.97 (0)     | 0.53 (1) |
+| Digestive (pool) | 0.45 (0)        | 0.96 (2)     | 0.53 (2) |
+| Liver-HCC-public | 0.45 (0)        | 0.98 (0)     | 0.54 (1) |
+| SYNTH-NC v3      | 0.49 (0)        | 1.05 (0)     | 0.59 (0) |
+
+The pre-registered null gate (at most one null element at q < 0.1 per replicate and method) **fails**
+in three of 90 cohort × replicate × method cells: ESAD-UK OncodriveFML (2 in one replicate), and the
+pool OncodriveFML and EBM (2 each in one replicate). The OncodriveFML pairs sit at OncodriveFML's
+smallest p-values (1e-6 to 4e-6) and share one q-value just below 0.1 within their class. ESAD-UK
+OncodriveFML gave 2 in one replicate also in the re-baseline below, with q-values over the cohort, so
+that cell is not explained by the class scope. OncodriveFML λ lies within 0.8–1.2 in every cohort and
+the pool; ActiveDriverWGS and EBM are conservative. The rate of null elements will be measured with
+10 replicates in the validation of the held-out cohorts.
+
+**PCAWG Sanger steps** (paired arm): the observed consensus tables are byte-identical with and without
+the steps. Under them, no cohort or pool has more than one null element at q < 0.1 in any replicate,
+but CLLE-ES OncodriveFML λ leaves the band in one replicate (1.214; the advisory
+`excluded_for_inflation` label is set). By the rule written before the runs, the steps stay opt-in.
+
+**SYNTH-NC v3:** EBM and ACAT recover the five planted SNV drivers (E1–E5), the spectrum decoy E6 is
+significant (as in v2), the indel-only driver E7 is missed (indels are off by default), and no other
+element is significant; the same with the Sanger steps.
+
+**Rheinbay benchmark.** EBM recovers 13 of 17 published elements under the any-overlap rule (3/5
+clean, 5/6 mapping artefact, 5/6 process-confounded; 11 of 17 in the re-baseline below), ACAT 13 and
+ActiveDriverWGS alone 12; both gains (ZSWIM6 and RMRP in MELA-AU) come from the class scope. Matched
+elements: 9 of 16 for EBM (8 below), with 0 of 303 decile-matched and 0 of 320 nearest-neighbour
+negatives at q < 0.1 for every method. TERT in MELA-AU: EBM q 1.3e-14.
+
+**Significant elements (EBM, q < 0.1):** MELA-AU 370, ESAD-UK 49, CLLE-ES 14, MALY-DE 91, PRAD-CA 5,
+LIRI-JP 49, PACA-CA 5, Digestive 133, Liver-HCC-public 44.
+
+**Gate cohorts**
+
+| Cohort           | EBM                                                | ACAT                                               |
+| ---------------- | -------------------------------------------------- | -------------------------------------------------- |
+| Liver-HCC-public | 44 significant at 34 loci; TERT rank 5, q 1.81e-08 | 33 significant at 27 loci; TERT rank 3, q 2.17e-09 |
+| LIRI-JP          | 49 significant at 38 loci                          | 36 significant at 31 loci; minimum q 1.7e-14       |
+| PACA-CA          | 5 significant                                      | 6 significant at 6 loci; minimum q 0.0031          |
+
+**Pool `Digestive`** (ESAD-UK + LIRI-JP + PACA-CA): 133 significant elements; across the run, 69 are
+significant only in the pool, 34 only in a member and 64 in both. Of PCAWG's 11 retained significant
+`meta_Digestive_tract` elements (Rheinbay et al. 2020, Supplementary Table 5), 8 lift to GRCh38; the
+pool recovers 3 of them (WDR74, TP53TG1, NEAT1), each also significant in a member cohort, and none
+of the 69 pool-only elements is one of PCAWG's. PCAWG's meta-cohort held more tumour types and donors
+than these three open cohorts.
 
 ## Re-baseline on the PCAWG-style catalogue (datasheet 1.3.0)
 
@@ -591,10 +662,12 @@ and about the summary; the callers and the combination are those validated above
   Significant elements that are significant in no other of the seven cohorts: CLLE-ES 4 of 13,
   ESAD-UK 30 of 34, LIRI-JP 31 of 37, MALY-DE 72 of 81, MELA-AU 211 of 212, PACA-CA 1 of 2, PRAD-CA
   3 of 4.
-- **Not done yet.** No pooled cohort has been run on real data. Whether a pool of several tumour
-  types is calibrated (null replicates of the pool) and what it adds to its member cohorts will be
-  assessed at the next re-baseline, with a pool of ESAD-UK, LIRI-JP and PACA-CA. Until then, run the
-  null calibration on a pool before its results are interpreted.
+- **One pool on real data.** The re-baseline of task 1.7 (above) ran the pool `Digestive`
+  (ESAD-UK, LIRI-JP and PACA-CA) with the null calibration. OncodriveFML λ is within the band and
+  ActiveDriverWGS and EBM are conservative, but the pool fails the null gate in one replicate each for
+  OncodriveFML and EBM (2 null elements at q < 0.1), and its pool-only elements include none of
+  PCAWG's digestive-tract hits. One pool is not enough to call pooling calibrated: run the null
+  calibration on a pool before its results are interpreted.
 
 ## Options of the null simulation (`--null_exclude_drivers`, `--null_min_distance`, `--null_indel_model`)
 

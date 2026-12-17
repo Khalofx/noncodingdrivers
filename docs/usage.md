@@ -165,9 +165,9 @@ Carcinoma,,Prost-AdenoCa
 - Each pool adds a full run of the callers on the combined mutations.
 
 Which tumour types to pool is the user's decision: the pipeline leaves no type out of a pool. PCAWG's
-pan-cancer cohort, for example, left out melanoma and lymphoid tumours (Rheinbay et al. 2020). Pooled
-cohorts have not yet been calibrated on real data (see `docs/validation.md`), so run the null
-calibration on a pool before its results are interpreted.
+pan-cancer cohort, for example, left out melanoma and lymphoid tumours (Rheinbay et al. 2020). One pool has
+been run on real data so far, and it did not pass the null gate in every replicate (see
+`docs/validation.md`), so run the null calibration on a pool before its results are interpreted.
 
 The pool table is checked against the samplesheet before any task. The run stops with
 `POOL_ROW_AMBIGUOUS` (a row with both or neither of `cohort` and `cancer_type`),
@@ -828,9 +828,10 @@ If `-profile` is not specified, the pipeline will run locally and expect all sof
   - A profile with a complete configuration for automated testing
   - Includes links to test data so needs no other parameters
 - `test_full`
-  - SYNTH-NC v2, a synthetic genome-wide cohort (60 donors, 230,047 SNVs, five planted drivers and
-    one spectrum decoy in elements of the default catalogue) from the test-datasets repository;
-    `benchmarks/score_synth_nc.py` scores a run against its answer key
+  - SYNTH-NC v3, a synthetic genome-wide cohort (60 donors, 230,047 SNVs and 11,511 indels, five
+    planted SNV drivers, one spectrum decoy and one indel-only driver in elements of the default
+    catalogue) from the test-datasets repository; `benchmarks/score_synth_nc.py` scores a run against
+    its answer key (without `--test_indels` the indel-only driver is expected to be missed)
   - Needs the full-size references: `--reference_base` and `--oncodrivefml_score`, or a site
     profile that sets them (`-profile test_full,karakoram`)
 - `karakoram`

@@ -152,3 +152,35 @@ byte-identical to those of the post-Phase-2 runs. SYNTH-NC is v2 (test-datasets
 | LIRI-JP                 | ActiveDriverWGS and OncodriveFML, EBM, null calibration (3 replicates), `--donor_map` | `fc66417f36dd84da62cee5ea13455075caca1220e27bbfa7f288611fc95bea9d` |
 | PACA-CA                 | as LIRI-JP                                                                            | `36aaf9a0a7734c334159cecc47e05ddca2f1eeee7f267d59adb14d7ccd9b6ced` |
 | SYNTH-NC v2             | `-profile test_full`, the v2 samplesheet and `--elements_bed`                         | `cfb5742607e754daf31d116525c12c375d2bd4ad038d5583e84ce914a92e7a7e` |
+
+## Class-scope reference (`reference_rb17.json`, 2026-12-17)
+
+The acceptance values for current runs (datasheet 1.4.0, `--fdr_scope class`, the default since
+`f71e623`). Pipeline: a frozen copy of `fbe4e8c` (`git archive`), run on Karakoram under
+`noncodingdrivers/runs/rb17/<run>/` (2026-12-14 to 2026-12-17; resumed once after the node's system
+disk filled on 2026-12-15, with no change of parameters), every run with the null calibration (3
+replicates, the seeds of the code) and otherwise the defaults of that commit: the datasheet
+catalogue (MD5 `84c7a33b4d90e735095aabc99f9da559`) and its class table (MD5
+`249d07e54a08c66d3921b102f8f82abf`), EBM, SNVs only. SYNTH-NC is v3 (test-datasets
+`data/synth_nc_v3/`, answer key `SYNTH-NC.truth.json` MD5 `f48a7dd2b50333828308682bdaf4dd1b`, MAF
+MD5 `857a7836c9f640c246fed79446abaf73`). The donor map is the one of the post-Phase-2 reference.
+
+| Cohort                  | Parameters                                                                                                   | Consensus table SHA-256                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| CLLE-ES                 | r4b1 samplesheet (hg19 MAF), `--allow_hg19_liftover`                                                         | `40dc7138e9dc4cdb021a8de473d6debe5fd071e110500c3916abdb0a8ea2946a` |
+| ESAD-UK                 | run `DIGESTIVE`: ESAD-UK (hg19 MAF, liftover), LIRI-JP and PACA-CA tables, `--donor_map`, `--pooled_cohorts` | `ba2bb2c3aaa0b05e5ef1a0edd0b0a26ff4d22969e4311d99928df187b73cc091` |
+| LIRI-JP                 | run `DIGESTIVE`                                                                                              | `3585935944c3062664c3668a16da900c171ba5e3bda9bdb8de090d3844f23d9a` |
+| PACA-CA                 | run `DIGESTIVE`                                                                                              | `b4fa46878b6514457ca102451e4e600925809982a4cc4e7885001cb47e5fd60f` |
+| Digestive               | pool of the run `DIGESTIVE`                                                                                  | `c7f2fe8de159933037a05bf7a891601bee5325a2cf964b43ac40e1b37adf8706` |
+| Liver-HCC-public        | release parameters (regulatory context, VEP, motifbreakR), null calibration                                  | `11860a47823d515b721a9b9a60de80d5f3ce4887e18fc52aa99c97a8fa125226` |
+| Liver-HCC-public (ACAT) | the same run resumed with `--combination_method acat`                                                        | `bc49142aa9af257b99df1bf84f55d01e2bf60a944f143e3efb52e60568d3667b` |
+| MALY-DE                 | as CLLE-ES                                                                                                   | `8ca338fbf348672475f8ce96113b8cba454a2910451a1e746f289a6fa1c102d9` |
+| MELA-AU                 | as CLLE-ES                                                                                                   | `309889451722e438c2ef440577be18036ab48c048c4ca264898ea97dab468aa8` |
+| PRAD-CA                 | as CLLE-ES                                                                                                   | `2927997cd2289dbb711b2c3641efc54b4d1b61ca147ca3627a9c03ca7614d0d6` |
+| SYNTH-NC                | SYNTH-NC v3, `-profile test_full` with the v3 MAF                                                            | `ca2117d693f0ede1ed363b1738e0eb07f6bf674cbe50609b6961a1c14c58a83c` |
+
+Each run was resumed once more with `--null_exclude_drivers --null_min_distance 50` into
+`results_sanger` (a paired comparison of the null; same seeds). Its consensus tables are
+byte-identical to those above; the null values of both arms are in the
+`null_calibration` block of the JSON. Values were collected with `local/rb17_eval/ref_values.py` and
+written with `local/rb17_eval/build_reference.py` (project cluster; not in the repository).
