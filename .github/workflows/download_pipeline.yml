@@ -2,8 +2,8 @@ name: Test successful pipeline download with 'nf-core pipelines download'
 
 # Run the workflow when:
 #  - dispatched manually
-#  - when a PR is opened or reopened to main/master branch
-#  - the head branch of the pull request is updated, i.e. if fixes for a release are pushed last minute to dev.
+#  - when a PR targets dev/main/master (including new commits)
+#  - the downloaded revision is the PR head, or the selected branch for a manual run.
 on:
   workflow_dispatch:
     inputs:
@@ -13,8 +13,17 @@ on:
         default: "dev"
   pull_request:
     branches:
+      - dev
       - main
       - master
+
+# No private packages or credentials are needed for the public synthetic smoke test.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 env:
   NXF_ANSI_LOG: false
@@ -29,10 +38,15 @@ jobs:
     steps:
       - name: Get the repository name and current branch
         id: get_repo_properties
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          SOURCE_BRANCH: ${{ github.event.pull_request.head.ref || inputs.testbranch || 'dev' }}
         run: |
-          echo "REPO_LOWERCASE=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
-          echo "REPOTITLE_LOWERCASE=$(basename ${GITHUB_REPOSITORY,,})" >> "$GITHUB_OUTPUT"
-          echo "REPO_BRANCH=${{ github.event.inputs.testbranch || 'dev' }}" >> "$GITHUB_OUTPUT"
+          git check-ref-format "refs/heads/$SOURCE_BRANCH"
+          repo="${SOURCE_REPO,,}"
+          printf 'REPO_LOWERCASE=%s\n' "$repo" >> "$GITHUB_OUTPUT"
+          printf 'REPOTITLE_LOWERCASE=%s\n' "${repo##*/}" >> "$GITHUB_OUTPUT"
+          printf 'REPO_BRANCH=%s\n' "$SOURCE_BRANCH" >> "$GITHUB_OUTPUT"
 
   download:
     runs-on: ubuntu-latest
@@ -40,6 +54,14 @@ jobs:
     steps:
       - name: Check out pipeline code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ${{ needs.configure.outputs.REPO_LOWERCASE }}
+          ref: ${{ github.event.pull_request.head.sha || needs.configure.outputs.REPO_BRANCH }}
+          persist-credentials: false
+
+      - name: Record immutable revision
+        id: source_revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Install Nextflow
         uses: nf-core/setup-nextflow@v3
@@ -73,11 +95,16 @@ jobs:
 
       - name: Download the pipeline
         env:
-          NXF_SINGULARITY_CACHEDIR: ./singularity_container_images
+          NXF_SINGULARITY_CACHEDIR: ${{ github.workspace }}/singularity_container_images
+          SOURCE_REPO: ${{ needs.configure.outputs.REPO_LOWERCASE }}
+          SOURCE_SHA: ${{ steps.source_revision.outputs.sha }}
+          REPO_TITLE: ${{ needs.configure.outputs.REPOTITLE_LOWERCASE }}
         run: |
-          nf-core pipelines download ${{ needs.configure.outputs.REPO_LOWERCASE }} \
-          --revision ${{ needs.configure.outputs.REPO_BRANCH }} \
-          --outdir ./${{ needs.configure.outputs.REPOTITLE_LOWERCASE }} \
+          set -euo pipefail
+          echo "Downloading $SOURCE_REPO@$SOURCE_SHA"
+          nf-core pipelines download "$SOURCE_REPO" \
+          --revision "$SOURCE_SHA" \
+          --outdir "./$REPO_TITLE" \
           --compress "none" \
           --container-system 'singularity' \
           --container-library "quay.io" -l "docker.io" -l "community.wave.seqera.io/library/" \
@@ -85,7 +112,9 @@ jobs:
           --download-configuration 'yes'
 
       - name: Inspect download
-        run: tree ./${{ needs.configure.outputs.REPOTITLE_LOWERCASE }}
+        env:
+          REPO_TITLE: ${{ needs.configure.outputs.REPOTITLE_LOWERCASE }}
+        run: tree "./$REPO_TITLE"
 
       - name: Inspect container images
         run: tree ./singularity_container_images | tee ./container_initial
@@ -97,20 +126,37 @@ jobs:
           echo "Initial container image count: $image_count"
           echo "IMAGE_COUNT_INITIAL=$image_count" >> "$GITHUB_OUTPUT"
 
-      - name: Run the downloaded pipeline (stub)
-        id: stub_run_pipeline
-        continue-on-error: true
+      # Run the complete strict synthetic fixture from the downloaded directory, not the checkout.
+      # The legacy test profile enables the restricted OncodriveFML caller and its score resources.
+      - name: Run the downloaded pipeline (public strict fixture)
         env:
-          NXF_SINGULARITY_CACHEDIR: ./singularity_container_images
+          NXF_SINGULARITY_CACHEDIR: ${{ github.workspace }}/singularity_container_images
           NXF_SINGULARITY_HOME_MOUNT: true
-        run: nextflow run ./${{needs.configure.outputs.REPOTITLE_LOWERCASE }}/$( sed 's/\W/_/g' <<< ${{ needs.configure.outputs.REPO_BRANCH }}) -stub -profile test,singularity --outdir ./results
-      - name: Run the downloaded pipeline (stub run not supported)
-        id: run_pipeline
-        if: ${{ steps.stub_run_pipeline.outcome == 'failure' }}
-        env:
-          NXF_SINGULARITY_CACHEDIR: ./singularity_container_images
-          NXF_SINGULARITY_HOME_MOUNT: true
-        run: nextflow run ./${{ needs.configure.outputs.REPOTITLE_LOWERCASE }}/$( sed 's/\W/_/g' <<< ${{ needs.configure.outputs.REPO_BRANCH }}) -profile test,singularity --outdir ./results
+          REPO_TITLE: ${{ needs.configure.outputs.REPOTITLE_LOWERCASE }}
+          REPO_DIR: ${{ steps.source_revision.outputs.sha }}
+        run: |
+          cd "$GITHUB_WORKSPACE/$REPO_TITLE/$REPO_DIR"
+          nextflow run . -profile test_strict,singularity \
+            --run_oncodrivefml false --accept_oncodrivefml_licence false \
+            --outdir "$GITHUB_WORKSPACE/results"
+
+      - name: Verify the strict synthetic outputs
+        run: |
+          python - <<'PYTHON'
+          import json
+          from pathlib import Path
+
+          results = Path("results")
+          lock = json.loads((results / "strictinput/strict/reference_lock.json").read_text())
+          assert lock["caller_sequence_verified"] is True
+          assert lock["common_bp"] == 58400
+          assert lock["eligible"] == 42
+          assert lock["excluded_by_mask"] == 7
+          qualification = json.loads((results / "pipeline_info/qualification.json").read_text())
+          assert qualification["publication_qualified"] is False
+          native = (results / "strictreport/exploratory/native.tsv").read_text().splitlines()
+          assert sorted(row.split("\t")[0] for row in native[1:]) == ["A", "B"]
+          PYTHON
 
       - name: Count the downloaded number of container images
         id: count_afterwards
@@ -135,8 +181,11 @@ jobs:
           fi
 
       - name: Upload Nextflow logfile for debugging purposes
+        if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nextflow_logfile.txt
-          path: .nextflow.log*
+          path: |
+            .nextflow.log*
+            ${{ needs.configure.outputs.REPOTITLE_LOWERCASE }}/${{ steps.source_revision.outputs.sha }}/.nextflow.log*
           include-hidden-files: true

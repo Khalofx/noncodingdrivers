@@ -1054,6 +1054,10 @@ Reproduce with `pytest tests/test_strict_snvs.py` and `nf-test test --ci --profi
 
 The [VCF specification](https://samtools.github.io/hts-specs/VCFv4.3.pdf) defines genotype allele indices and the distinction between PASS and unapplied filters. The [SEQC2 study](https://pmc.ncbi.nlm.nih.gov/articles/PMC8532138/) motivates independent high-confidence call and territory assessment. [PCAWG](https://www.nature.com/articles/s41586-020-1965-x) motivates separating putative drivers from mapping and mutational-process confounding. No independent patient callability study or statistical qualification was conducted.
 
+### Public download smoke test
+
+The `download_pipeline.yml` workflow downloads the immutable PR head commit (or the checked-out commit of the manually selected branch) and runs `test_strict,singularity` from the downloaded directory. It checks the locked fixture's sequence identity, 42 eligible SNVs, seven mask exclusions, 58,400 common bases, exploratory native results and negative publication qualification. The container cache count must remain unchanged across execution. This is an engineering smoke test, not a calibration or driver-discovery benchmark. It neither enables OncodriveFML nor supplies private registry credentials; authorised OncodriveFML tests remain separate.
+
 ### Closeout safeguards
 
 Review the [benchmark protocol](../benchmarks/README.md#reviewed-region-concordance) before interpreting historical comparisons. Unit tests cover negative qualification, masks, allele evidence, fragment boundaries and coding subtraction. Independent verification uses [BEDTools subtraction](https://bedtools.readthedocs.io/en/latest/content/tools/subtract.html) and intersections. A fixture, a historical match or a nominal q-value cannot establish clinical or statistical validity. Real patient callability and caller calibration are separate research milestones.
