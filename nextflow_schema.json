@@ -23,6 +23,13 @@
                     "help_text": "Comma-separated file with a header row and the columns sample, entry, cohort, cancer_type, assembly, mutations, vcf, index and maf (see the usage documentation). Rows sharing a cohort are merged into one cohort table.",
                     "fa_icon": "fas fa-file-csv"
                 },
+                "strict_bundle": {
+                    "type": "string",
+                    "format": "directory-path",
+                    "exists": true,
+                    "description": "Opt into single-cohort GRCh38 autosomal SNV validation with a locked manifest, reference and masks. Only synthetic opportunities are enabled.",
+                    "fa_icon": "fas fa-folder"
+                },
                 "pooled_cohorts": {
                     "type": "string",
                     "format": "file-path",

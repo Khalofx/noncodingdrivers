@@ -1,0 +1,9 @@
+cohort_id	study_id	donor_id	tumour_id	normal_id	selected	assay	assembly	caller	caller_version	somatic_filter_provenance	source_profile	variant_uri	callable_bed_uri	callability_source	sequencing_batch	purity_if_available	specimen_selection_reason
+demo	S	D1	T1	N1	yes	WGS	GRCh38	Fixture	1	matched_signed_PASS	certified_table	events.tsv	d1.bed	synthetic	batch1	NA	baseline
+demo	S	D2	T2	N2	yes	WGS	GRCh38	Fixture	1	matched_signed_PASS	certified_table	events.tsv	d2.bed	synthetic	batch1	NA	baseline
+demo	S	D3	T3	N3	yes	WGS	GRCh38	Fixture	1	matched_signed_PASS	certified_table	events.tsv	d3.bed	synthetic	batch1	NA	baseline
+demo	S	D4	T4	N4	yes	WGS	GRCh38	Fixture	1	matched_signed_PASS	certified_table	events.tsv	d4.bed	synthetic	batch1	NA	baseline
+demo	S	D5	T5	N5	yes	WGS	GRCh38	Fixture	1	matched_signed_PASS	certified_table	events.tsv	d5.bed	synthetic	batch1	NA	baseline
+demo	S	D6	T6	N6	yes	WGS	GRCh38	Fixture	1	matched_signed_PASS	certified_table	events.tsv	d6.bed	synthetic	batch1	NA	baseline
+demo	S	D7	T7	N7	yes	WGS	GRCh38	Fixture	1	matched_signed_PASS	certified_table	events.tsv	d7.bed	synthetic	batch1	NA	baseline
+demo	S	D8	T8	N8	yes	WGS	GRCh38	Fixture	1	matched_signed_PASS	certified_table	events.tsv	d8.bed	synthetic	batch1	NA	baseline

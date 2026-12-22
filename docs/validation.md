@@ -1045,3 +1045,15 @@ checks.
 - **ACAT near p = 1** amplifies the ActiveDriverWGS image difference to at most 1.01e-8 in an ACAT p-value (release runs), with no change of any q-value, set or rank.
 - **Null calibration band**: `--null_lambda_band 0.8,1.2`, one-sided; a lambda below 0.8 is
   reported as `conservative`, never as a failure.
+
+## Phase 1 input and opportunity checks
+
+The development fixture tests engineering behaviour only. Eight synthetic pairs include a donor with no variants. Of 49 unique validated SNVs, 42 are inside the 58,400-base intersection. A completely uncallable element is excluded from caller input. A separate 100-base fixture checks unions, SBS counts, callable-only draws and fixed-rate units. No caller is validated for selection or calibrated discovery by these checks.
+
+Reproduce with `pytest tests/test_strict_snvs.py` and `nf-test test --ci --profile test_strict,singularity tests/strict_snvs.nf.test`. The four-tier comparison checks canonical, MAF, VCF and Sarek encodings against the same 42 events. The one-thread exploratory caller comparison uses relative tolerance 1e-10 and absolute tolerance 1e-14. Test data and outputs used to design these checks are development data.
+
+The [VCF specification](https://samtools.github.io/hts-specs/VCFv4.3.pdf) defines genotype allele indices and the distinction between PASS and unapplied filters. The [SEQC2 study](https://pmc.ncbi.nlm.nih.gov/articles/PMC8532138/) motivates independent high-confidence call and territory assessment. [PCAWG](https://www.nature.com/articles/s41586-020-1965-x) motivates separating putative drivers from mapping and mutational-process confounding. No independent patient callability study or statistical qualification was conducted.
+
+### Closeout safeguards
+
+Review the [benchmark protocol](../benchmarks/README.md#reviewed-region-concordance) before interpreting historical comparisons. Unit tests cover negative qualification, masks, allele evidence, fragment boundaries and coding subtraction. Independent verification uses [BEDTools subtraction](https://bedtools.readthedocs.io/en/latest/content/tools/subtract.html) and intersections. A fixture, a historical match or a nominal q-value cannot establish clinical or statistical validity. Real patient callability and caller calibration are separate research milestones.

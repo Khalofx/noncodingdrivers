@@ -86,15 +86,35 @@ workflow PIPELINE_INITIALISATION {
     // Licence and parameter gates for the callers (before any task runs)
     //
     def refs = resolveReferences()
-    validateDriverParameters(refs)
-    validateContextParameters(refs)
+    if (params.strict_bundle) {
+        def unsupported = params.keySet().findAll { k ->
+            k.startsWith('run_') && k != 'run_activedriverwgs' && params[k]
+        }
+        if (unsupported || params.pooled_cohorts || params.allow_hg19_liftover || params.test_indels ||
+            params.donor_map || params.adwgs_filter_hyper_mb || params.genome != 'GRCh38' ||
+            params.reference_base || params.references || params.fasta || params.fasta_fai ||
+            params.elements_bed || params.element_classes || params.low_mappability_bed ||
+            params.blacklist_bed || params.segdup_bed || params.umap_bed || params.gencode_gtf) {
+            error("STRICT_SCOPE: use locked resources, native SNVs, one manifest and only optional ActiveDriverWGS. " +
+                  "Disable extra processes: ${unsupported}")
+        }
+    } else {
+        validateDriverParameters(refs)
+        validateContextParameters(refs)
+    }
 
     //
     // Create channel from input file provided through params.input:
     // one [ meta, mutations, vcf, index, maf ] tuple per samplesheet row
     //
     def rows = samplesheetToList(input, "${projectDir}/assets/schema_input.json")
-    validateInputRows(rows, refs)
+    if (params.strict_bundle) {
+        if (!rows || rows.any { r -> r[0].donor || !r[0].cohort || r[0].assembly_declared != 'GRCh38' }) {
+            error("STRICT_INPUT: give cohort and GRCh38 for each row, with donors in the manifest only")
+        }
+    } else {
+        validateInputRows(rows, refs)
+    }
     // --pooled_cohorts: the pool table is checked against the samplesheet before any task
     resolvePools()
     if (params.run_mutenricher && rows.every { row -> row[0].entry == 'mutations' }) {

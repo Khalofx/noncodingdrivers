@@ -397,3 +397,31 @@ only). Download them with your own account as in [usage](usage.md#cosmic) and ke
 repository, for example `${reference_base}/cosmic/<release>/`. On Karakoram the user's v104
 Non-Coding Variants file (tar MD5 `08a3a2970b72a1190c0130c072831fd7`, as published; extracted
 `.tsv.gz` MD5 `bde811cfcf6428d2671710c48c7c23dd`) is linked under `data/refs/cosmic/v104/`.
+
+## Locking the strict profile
+
+The strict lock extends the existing GRCh38 datasheet with its byte-level SHA256. Use the schema example in `tests/data/strict/lock.json`. Each asset is keyed by its staged basename with source, version, license, format and SHA256. Include all source tables or VCFs, the manifest, donor masks and every required resource. Record the exact catalogue digest separately, the declared CDS policy, scope, assembly, analysed contig lengths and pinned image digests. A reference change requires a separately reviewed compatible lock.
+
+The bundle contains `genome.fa` with matching `genome.fa.fai`, `elements.bed` with four columns, `classes.tsv` with element_id and element_class, `cds.bed` containing prohibited intervals and a technical annotation track `lowmap.bed`. Optional locked `blacklist.bed`, `segdup.bed` and `umap.bed` provide additional annotation fractions. Use an explicit autosomal projection. Cross-contig IDs, CDS intersections, duplicate class entries and out-of-range intervals fail. Within-ID overlaps are merged. FASTA layout and lengths are checked. The input-only scope pins the uppercase autosome sequences from the existing datasheet. For the synthetic caller the exact analysed prefix must also match the pinned BSgenome image. Differences at ambiguous codes still count as mismatches.
+
+The public example uses the first 80,000 bases of [NC_000005.10](https://www.ncbi.nlm.nih.gov/nuccore/NC_000005.10) and artificial events, identifiers, classes and masks. See the [NCBI molecular data policy](https://www.ncbi.nlm.nih.gov/home/about/policies/). It requires no OncodriveFML image, licensed score data, chain file or patient data. Existing optional resource terms still apply to exploratory profiles.
+
+### Strict derivative v1
+
+The prospective catalogue starts from the historical D52 BED, class map and original annotation inputs listed above. Use a fresh output directory. The original recipe, FASTA and default catalogue remain in place.
+
+```bash
+python3 assets/recipes/build_strict_catalogue.py \
+    --catalogue "$REF/GRCh38_pcawg_style.gencode_v50.bed" \
+    --classes "$REF/GRCh38_pcawg_style.gencode_v50.bed.element_classes.tsv" \
+    --gtf "$REF/gencode_v50/gencode.v50.annotation.gtf.gz" \
+    --trna "$REF/gencode_v50/gencode.v50.tRNAs.gtf.gz" \
+    --regulatory "$REF/derived/homo_sapiens.GRCh38.Regulatory_Build.regulatory_features.20221007.gff.gz" \
+    --mirbase "$REF/mirbase/hsa.gff3" --fai "$REF/hg38.chr.fa.fai" --out strict-grch38-v1
+```
+
+The [comprehensive GENCODE v50 annotation](https://www.gencodegenes.org/human/release_50.html) supplies CDS, start and stop codons. The [GTF convention](https://www.gencodegenes.org/pages/data_format.html) is one-based inclusive. Subtract their strand-independent BED0 union from every placed autosomal fragment, retaining even short remainders. UTR sequence survives wherever it does not intersect a coding feature. The mask applies to targets. Coding passengers remain in the genomic input.
+
+The source gene, tRNA, precursor or regulatory feature determines locus membership before subtraction. Multi-locus IDs acquire an accession, original BED coordinates and strand suffix. Mature miRNAs require a containing precursor linked by Derives_from. Ambiguous source relationships are quarantined. Inspect every original fragment and residual in `crosswalk.tsv` and the input and output SHA256 values in `manifest.json`. A dot in the new-ID column records no surviving fragment. Physical union counts distinct bases. Class totals sum element coverage and can overlap.
+
+Use policy `strict-grch38-v1` only with the reviewed elements and classes and with `coding.bed` staged as `cds.bed`. These three content hashes are independently pinned in the validator. The policy grants no real-callability or caller qualification. An exact sequence match remains mandatory. UCSC p14 two-bit is a candidate only. No ambiguity substitution is supported. A separate approval is required to adopt a new reference.

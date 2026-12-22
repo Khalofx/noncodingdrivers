@@ -5,9 +5,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## v1.0.0 - [unreleased]
 
+- Added a separate strict catalogue recipe, fragment-based reviewed-region concordance, source checks and explicitly unqualified strict reports. Historical references and the default catalogue are unchanged.
+
 Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://nf-co.re/) template (nf-core/tools 4.2.2).
 
 ### `Added`
+
+- Opt-in locked GRCh38 autosomal SNV audit with a complete specimen roster, genotype-specific ALT attribution, synthetic callable intersections and per-element technical QC. The public `test_strict` profile runs exploratory ActiveDriverWGS after a BSgenome sequence check. Existing exploratory defaults are unchanged.
 
 - Options of the null simulation, all off by default (the default null is unchanged):
   `--null_exclude_drivers` and `--null_min_distance` (steps 1 and 3 of PCAWG's Sanger simulation:

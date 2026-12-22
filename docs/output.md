@@ -282,3 +282,30 @@ For a run with two or more cohorts the report also has a cross-cohort table: per
 </details>
 
 [Nextflow](https://docs.seqera.io/platform-cloud/reports/overview) provides excellent functionality for generating various reports relevant to the running and execution of the pipeline. This will allow you to troubleshoot errors with the running of the pipeline, and also provide you with other information such as launch commands, run times and resource usage.
+
+## Strict input audit
+
+When `--strict_bundle` is set, the output contract is separate. The private directory `strictinput/strict/` includes the following.
+
+| File                                                                       | Interpretation                                                                                                                                                                                     |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `specimens.tsv`, `sample_mutation_qc.tsv`                                  | Original roster, donor-level reasons, burdens and exclusions, including zero-event donors                                                                                                          |
+| `allele_audit.tsv`                                                         | Source, specimen, normal, genomic key, raw site and allele filters, ALT index, reported GT, depth, ALT count, VAF and reason. NA means unavailable                                                 |
+| `validated.tsv`, `mutations.tsv`                                           | Unique validated SNVs before cohort QC and the final sorted six-column table after QC and any synthetic mask                                                                                       |
+| `callability_manifest.tsv`, `callable/*.bed.gz`, `cohort_territory.bed.gz` | Per-sample status and synthetic A/C/G/T intervals, with the shared intersection. The gzip outputs are sequential BEDs                                                                              |
+| `sbs_opportunities.tsv`                                                    | Three possible substitutions per callable centre with defined flanking bases. Counts are pyrimidine-oriented. Contig edges and ambiguous flanks can reduce the SBS total                           |
+| `element_opportunities.tsv`, `tested.bed`                                  | Within-ID fragment unions, common bases, three alternatives per base per retained donor, eligibility and technical fractions. Zero-opportunity IDs remain in the table and are absent from the BED |
+| `reference_lock.json`, `strict_input_mqc.tsv`                              | Input and reference identities, parameters, class-level original and retained totals, excluded SNVs and a MultiQC-compatible summary                                                               |
+| `caller_ready`                                                             | Marker present only with eligible synthetic events and at least one testable element                                                                                                               |
+
+Technical fractions use the same unique caller-eligible SNVs within each element. The recurrent fraction counts events at exact alleles seen in multiple donors. The distinct-donor fraction is donors divided by events. Track fractions are NA with no eligible events or no supplied track. Overlapping classes can count the same genomic base. Class totals sum within-ID unions and should never be added to infer genome size.
+
+`pipeline_info/strict_versions.yml` records runtime software versions. Input-only runs omit opportunity outputs and leave the tested BED empty. With the synthetic caller enabled, `genomeidentity/identity.tsv` records BSgenome sequence digests and `strictreport/exploratory/native.tsv` contains native exploratory statistics. There is no strict ensemble, discovery qualification or full MultiQC report. Protect audit outputs, work files and logs as sensitive data.
+
+### Qualification boundary
+
+Every analysis writes a negative qualification declaration under `pipeline_info/qualification.json`. All current profiles are exploratory. Native P and q columns retain their upstream definitions. Evidence of statistical selection, calibrated study-wide FDR, experimental validation and clinical actionability require separate evidence.
+
+Strict runs also produce `strictreport/exploratory/qualification.json` according to the [report schema](../assets/schema_qualification.json). The optional native file is preserved unchanged. The corresponding `results.tsv` carries explicit qualification fields and the SHA256 of the audit lock on each row. Input-only runs have no result rows. Missing allele filter evidence is NA. The lock records undefined SBS context bases and events separately from eligible SNV centres. No caller-specific expectation is qualified.
+
+Validate a report against the audit lock digest recorded independently for the intended run with `python3 bin/validate_qualification.py strictinput/strict strictreport/exploratory --verify-run EXPECTED_SHA256` using the script from this checkout. The verifier rejects stale or missing artifacts. Publication export is disabled even with a valid audit. Preserve the whole output and execution manifest. Hashes alone cannot authenticate a submitter or protect a manually detached table.

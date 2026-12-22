@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/subworkflows/yaml-schema.json
+name: "strict_snvs"
+description: Validates native GRCh38 single-cohort input, accounts for synthetic opportunities and optionally runs exploratory ActiveDriverWGS
+keywords:
+  - noncoding
+  - cancer
+  - validation
+components:
+  - strictreport
+  - strictinput
+  - genomeidentity
+  - activedriverwgs
+input:
+  - samplesheet:
+      type: file
+      description: "Rows of [ meta, mutations, vcf, index, maf ] from pipeline initialisation"
+      pattern: "*.csv"
+output:
+  - audit:
+      type: directory
+      description: "[ meta, strict ] containing the locked input and opportunity reports"
+      pattern: "strict"
+  - report:
+      type: directory
+      description: "[ meta, exploratory ] with qualification state and optional native result"
+      pattern: "exploratory"
+authors:
+  - "@Khalofx"
+maintainers:
+  - "@Khalofx"

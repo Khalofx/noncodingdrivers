@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "strictinput"
+description: Validate matched tumour SNVs and measure common synthetic callable territory
+keywords:
+  - cancer
+  - noncoding
+  - validation
+tools:
+  - "validate_canonical_snvs.py":
+      description: "Validate matched tumour SNVs and measure common synthetic callable territory"
+      homepage: "https://github.com/Khalofx/noncodingdrivers"
+      documentation: "https://github.com/Khalofx/noncodingdrivers"
+      tool_dev_url: "https://github.com/Khalofx/noncodingdrivers"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: Single cohort identity
+    - config64:
+        type: string
+        description: Encoded source metadata and resolved analysis settings
+    - variants:
+        type: file
+        description: One input file per sheet row in sheet order
+        pattern: "*"
+        ontologies: []
+  - bundle:
+      type: directory
+      description: Locked strict profile directory containing the FASTA index
+      pattern: "*"
+      ontologies: []
+  - datasheet:
+      type: file
+      description: GRCh38 reference datasheet
+      pattern: "*.yml"
+      ontologies: []
+  - genome:
+      type: file
+      description: Optional caller sequence identities
+      pattern: "*.tsv"
+      ontologies: []
+output:
+  audit:
+    - - meta:
+          type: map
+          description: Single cohort identity
+      - strict:
+          type: directory
+          description: Validated SNVs, roster, opportunity and technical QC tables
+          pattern: "strict"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: eval
+          description: Runtime version
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Name of the tool
+      - "python3 --version | sed 's/Python //'":
+          type: eval
+          description: Runtime version
+
+authors:
+  - "@Khalofx"
+maintainers:
+  - "@Khalofx"

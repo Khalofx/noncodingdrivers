@@ -1,0 +1,2 @@
+sample,entry,cohort,assembly,mutations
+input1,mutations,demo,GRCh38,tests/data/strict/events.tsv

@@ -24,6 +24,9 @@ process ACTIVEDRIVERWGS {
     task.ext.when == null || task.ext.when
 
     script:
+    if (meta.strict_audit && !task.container.toString().replaceFirst(/^docker:\/\//, '').equals('ghcr.io/khalofx/noncodingdrivers-activedriverwgs@sha256:56d69a0bb7489510a314fb812f0d5758926b637761cf7bf6708f8d7ebd82d5c7')) {
+        error('Unexpected resolved strict container')
+    }
     def args = task.ext.args ?: ''              // --ref-genome hg38 --shard-size N (conf/modules.config)
     def test_indels    = task.ext.test_indels ? 1 : 0   // --test_indels (conf/modules.config)
     def indel_max_size = task.ext.indel_max_size ?: 20  // --indel_max_size

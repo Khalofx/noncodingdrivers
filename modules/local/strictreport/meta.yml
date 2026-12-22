@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "strictreport"
+description: Bind the exploratory report to the strict audit and native output
+keywords:
+  - cancer
+  - noncoding
+  - validation
+tools:
+  - "validate_qualification.py":
+      description: "Bind the exploratory report to the strict audit and native output"
+      homepage: "https://github.com/Khalofx/noncodingdrivers"
+      documentation: "https://github.com/Khalofx/noncodingdrivers"
+      tool_dev_url: "https://github.com/Khalofx/noncodingdrivers"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - - meta:
+        type: map
+        description: Single cohort identity
+    - audit:
+        type: directory
+        description: Locked cohort audit
+        pattern: "*"
+        ontologies: []
+  - caller_file:
+      type: file
+      description: Optional ActiveDriverWGS result
+      pattern: "*.tsv"
+      ontologies: []
+output:
+  report:
+    - - meta:
+          type: map
+          description: Single cohort identity
+      - exploratory:
+          type: directory
+          description: Unqualified native and labelled results
+          pattern: "exploratory"
+          ontologies: []
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Tool name
+      - "python3 --version | sed 's/Python //'":
+          type: eval
+          description: Runtime version
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - python:
+          type: string
+          description: Name of the tool
+      - "python3 --version | sed 's/Python //'":
+          type: eval
+          description: Runtime version
+
+authors:
+  - "@Khalofx"
+maintainers:
+  - "@Khalofx"

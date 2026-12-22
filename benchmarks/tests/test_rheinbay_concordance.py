@@ -1,11 +1,12 @@
 import importlib.util
 import zipfile
+
+import pytest
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location(
-    "rheinbay_concordance", ROOT / "rheinbay_concordance.py")
+SPEC = importlib.util.spec_from_file_location("rheinbay_concordance", ROOT / "rheinbay_concordance.py")
 MOD = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MOD)
 
@@ -16,8 +17,7 @@ class FakeLifter:
 
 
 def test_bed12_blocks_and_lift_preserve_half_open_intervals():
-    fields = ["chr1", "100", "250", "element", "0", "+", "100", "250", "0",
-              "2", "10,20,", "0,100,"]
+    fields = ["chr1", "100", "250", "element", "0", "+", "100", "250", "0", "2", "10,20,", "0,100,"]
     blocks = MOD.bed12_blocks(fields)
     assert blocks == [("chr1", 100, 110), ("chr1", 200, 220)]
     lifted, status = MOD.lift_blocks(blocks, FakeLifter())
@@ -32,12 +32,15 @@ def test_overlap_uses_bed_half_open_boundaries():
 
 
 def test_published_status_separates_filtering_from_significance():
-    assert MOD.published_status({"Post-filter q-value": "0.01",
-                                 "Final filter judgement": "1"}) == "retained_significant"
-    assert MOD.published_status({"Post-filter q-value": "0.5",
-                                 "Final filter judgement": "1"}) == "retained_not_significant"
-    assert MOD.published_status({"Post-filter q-value": "0.01",
-                                 "Final filter judgement": "0"}) == "filtered"
+    assert (
+        MOD.published_status({"Post-filter q-value": "0.01", "Final filter judgement": "1"})
+        == "retained_significant"
+    )
+    assert (
+        MOD.published_status({"Post-filter q-value": "0.5", "Final filter judgement": "1"})
+        == "retained_not_significant"
+    )
+    assert MOD.published_status({"Post-filter q-value": "0.01", "Final filter judgement": "0"}) == "filtered"
 
 
 def test_read_table5_without_openpyxl(tmp_path):
@@ -57,25 +60,67 @@ def test_read_table5_without_openpyxl(tmp_path):
     with zipfile.ZipFile(book, "w") as archive:
         archive.writestr("xl/sharedStrings.xml", shared)
         archive.writestr("xl/worksheets/sheet5.xml", sheet)
-    assert MOD.read_table5(book, "Liver-HCC") == [
-        {"ID": "elt1", "tissue": "Liver-HCC", "gene": "TERT"}
+    assert MOD.read_table5(book, "Liver-HCC") == [{"ID": "elt1", "tissue": "Liver-HCC", "gene": "TERT"}]
+
+
+def test_fragments_and_scoring(tmp_path):
+    path = tmp_path / "f.bed"
+    path.write_text("chr1\t10\t20\tA\nchr1\t30\t40\tA\nchr1\t16\t20\tA\nchr1\t20\t30\tB\n")
+    target = dict(
+        stable_id="",
+        reviewed_ids="A",
+        element_class="enhancer",
+        tier="clean",
+        coordinate_status="lifted",
+        blocks=[("chr1", 10, 20), ("chr1", 30, 40)],
+    )
+    parts = MOD.near_targets(path, [target])
+    assert list(parts) == ["A"] and parts["A"] == target["blocks"]
+    edges = MOD.geometry({"t": target}, MOD.read_elements(path), {"A": "enhancer", "B": "enhancer"})
+    assert len(edges["t"]["edges"]) == 1 and edges["t"]["edges"][0]["intersection_bp"] == 20
+    rows = [dict(element_id="A", ebm_q="0.2"), dict(element_id="B", ebm_q="0.01")]
+    candidates = [
+        dict(element_id="A", chrom="chr1", pos=p, ref="A", alt="C", sample="D") for p in [11, 11, 25]
     ]
+    r = MOD.score(edges, rows, candidates=candidates)[0]
+    assert not r["recovered"] and r["overlap_events"] == 1
+    assert MOD.score(edges, [])[0]["recovered"] is None
+    with pytest.raises(ValueError):
+        MOD.score(edges, rows + rows)
 
 
-def test_compare_matches_locus_not_identifier():
-    table = [{"ID": "published", "target": "promCore", "tissue": "Liver-HCC",
-              "gene": "TERT", "Post-filter q-value": "1e-8",
-              "Final filter judgement": "1"}]
-    elements = {"published": {"chrom": "chr5", "start": 100, "end": 110,
-                               "blocks": [("chr5", 100, 110)]}}
-    consensus = [{"element_id": "different_hg38_id", "chrom": "chr5", "start": "1105",
-                  "end": "1120", "consensus_rank": "5", "acat_q": "1e-5",
-                  "n_snv": "11", "is_consensus": "True"}]
-    candidates = [{"element_id": "different_hg38_id", "sample": "P1", "chrom": "chr5",
-                   "pos": "1107", "ref": "G", "alt": "A", "spectrum_status": "clean",
-                   "motif_status": "scored", "nearest_gene": "GENE", "nearest_gene_status": "assigned"}]
-    rows = MOD.compare(table, elements, FakeLifter(), consensus, candidates)
-    assert rows[0]["pipeline_recovered"] == "true"
-    assert rows[0]["pipeline_element_ids"] == "different_hg38_id"
-    assert rows[0]["pipeline_intervals"] == "chr5:1105-1120"
-    assert rows[0]["pipeline_distinct_patients"] == "1"
+def test_reciprocal_and_identity():
+    t = dict(stable_id="ENSG01", element_class="promCore", anchors=[("chr1", 5)])
+
+    def why(a, b, key="prom__ENSG01.7"):
+        return MOD.edge(t, [("chr1", 0, 10)], key, [("chr1", a, b)], "promCore")["reason"]
+
+    assert why(5, 15) == "eligible"
+    assert why(9, 12) == "coverage"
+    assert why(0, 30) == "coverage"
+    assert why(0, 5) == "promoter_anchor"
+    assert why(0, 10, "other__ENSG02.8") == "unverified_parent"
+
+
+def test_assignment_is_deterministic():
+    def e(name, n):
+        return dict(element_id=name, jaccard=n, reason="eligible")
+
+    edges = {"A": [e("one", 1), e("two", 0.9)], "B": [e("one", 1)]}
+    assert MOD.assign(edges) == MOD.assign(dict(reversed(list(edges.items())))) == {"A": "two", "B": "one"}
+
+
+def test_chain_gaps_reverse_and_duplicates(tmp_path):
+    p = tmp_path / "chain"
+    header = "chain 1 chr1 50 + 0 10 chr2 50 - 10 22 3\n5 0 2\n5\n"
+    p.write_text(header)
+    chain = MOD.Chain(p)
+    assert MOD.lift_blocks([("chr1", 0, 10)], chain) == ([("chr2", 28, 33), ("chr2", 35, 40)], "lifted")
+    assert MOD.lift_snv(chain, "chr1", 1, "C", "T", lambda *_: "C", lambda *_: "G") == ("chr2", 40, "G", "A")
+    with pytest.raises(ValueError, match="REF"):
+        MOD.lift_snv(chain, "chr1", 1, "C", "T", lambda *_: "C", lambda *_: "C")
+    p.write_text(header + header)
+    assert MOD.lift_blocks([("chr1", 0, 10)], MOD.Chain(p))[0] == []
+    p.write_text(header.replace("0 10 chr2", "0 12 chr2").replace("5 0 2", "5 2 2"))
+    assert MOD.lift_blocks([("chr1", 0, 12)], MOD.Chain(p))[0] == []
+    assert MOD.translate([dict(published_id="x")], {}, chain)["x"]["coordinate_status"] == "missing_source"
