@@ -13,6 +13,7 @@
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
+include { STRICT_SNVS } from './subworkflows/local/strict_snvs'
 include { NONCODINGDRIVERS  } from './workflows/noncodingdrivers'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_noncodingdrivers_pipeline'
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_noncodingdrivers_pipeline'
@@ -35,15 +36,21 @@ workflow KHALOFX_NONCODINGDRIVERS {
     //
     // WORKFLOW: Run pipeline
     //
-    NONCODINGDRIVERS (
-        samplesheet,
-        params.multiqc_config,
-        params.multiqc_logo,
-        params.multiqc_methods_description,
-        params.outdir,
-    )
+    if (params.strict_bundle) {
+        STRICT_SNVS(samplesheet)
+        ch_report = channel.empty()
+    } else {
+        NONCODINGDRIVERS (
+            samplesheet,
+            params.multiqc_config,
+            params.multiqc_logo,
+            params.multiqc_methods_description,
+            params.outdir,
+        )
+        ch_report = NONCODINGDRIVERS.out.multiqc_report
+    }
     emit:
-    multiqc_report = NONCODINGDRIVERS.out.multiqc_report // channel: /path/to/multiqc_report.html
+    multiqc_report = ch_report
 }
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -57,6 +64,12 @@ workflow {
     //
     // SUBWORKFLOW: Run initialisation tasks
     //
+    if (params.keySet().any { key -> key in ['publication_qualified', 'driver_qualified', 'fdr_qualified', 'publication_export'] }) {
+        error('Publication qualification is unavailable for all profiles')
+    }
+    channel.value('{"publication_qualified":false,"driver_qualified":false,"fdr_qualified":false}\n')
+        .collectFile(storeDir: "${params.outdir}/pipeline_info", name: 'qualification.json')
+
     PIPELINE_INITIALISATION (
         params.version,
         params.validate_params,

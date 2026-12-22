@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "genomeidentity"
+description: Read the ActiveDriverWGS container genome over the analysed GRCh38 contigs
+keywords:
+  - cancer
+  - noncoding
+  - validation
+tools:
+  - "genomeidentity":
+      description: "Read the ActiveDriverWGS container genome over the analysed GRCh38 contigs"
+      homepage: "https://github.com/Khalofx/noncodingdrivers"
+      documentation: "https://github.com/Khalofx/noncodingdrivers"
+      tool_dev_url: "https://github.com/Khalofx/noncodingdrivers"
+      licence: ["MIT"]
+      identifier: ""
+
+input:
+  - bundle:
+      type: directory
+      description: Locked strict profile directory containing the FASTA index
+      pattern: "*"
+      ontologies: []
+output:
+  identity:
+    - identity.tsv:
+        type: file
+        description: Chromosome name, analysed length and SHA256 in the caller image
+        pattern: "identity.tsv"
+        ontologies: []
+  versions_genome:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - bsgenome.hsapiens.ucsc.hg38:
+          type: string
+          description: Tool name
+      - 'Rscript -e ''cat(as.character(packageVersion("BSgenome.Hsapiens.UCSC.hg38")))''':
+          type: eval
+          description: Runtime version
+
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: Process name
+      - bsgenome.hsapiens.ucsc.hg38:
+          type: string
+          description: Name of the tool
+      - 'Rscript -e ''cat(as.character(packageVersion("BSgenome.Hsapiens.UCSC.hg38")))''':
+          type: eval
+          description: Runtime version
+
+authors:
+  - "@Khalofx"
+maintainers:
+  - "@Khalofx"

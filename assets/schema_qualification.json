@@ -1,0 +1,81 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Exploratory strict report",
+    "type": "object",
+    "properties": {
+        "publication_qualified": {
+            "const": false
+        },
+        "driver_qualified": {
+            "const": false
+        },
+        "fdr_qualified": {
+            "const": false
+        },
+        "native_expectation_mask_aware": {
+            "const": false
+        },
+        "caller_status": {
+            "const": "exploratory_unqualified"
+        },
+        "input_status": {
+            "const": "checked_source_attestation"
+        },
+        "opportunity_status": {
+            "enum": ["synthetic", "unknown_proxy"]
+        },
+        "cohort": {
+            "type": "string",
+            "minLength": 1
+        },
+        "run_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+        },
+        "bundle_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+        },
+        "source_sha256": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+            }
+        },
+        "images": {
+            "const": {
+                "utils": "sha256:9c8a5f128d8c64e581c977d58950ac700b6aabf9903e40af77e2e25db6599c6f",
+                "activedriverwgs": "sha256:56d69a0bb7489510a314fb812f0d5758926b637761cf7bf6708f8d7ebd82d5c7"
+            }
+        },
+        "native_sha256": {
+            "anyOf": [
+                {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                },
+                {
+                    "type": "null"
+                }
+            ]
+        }
+    },
+    "required": [
+        "publication_qualified",
+        "driver_qualified",
+        "fdr_qualified",
+        "native_expectation_mask_aware",
+        "caller_status",
+        "input_status",
+        "opportunity_status",
+        "cohort",
+        "run_sha256",
+        "bundle_sha256",
+        "source_sha256",
+        "images",
+        "native_sha256"
+    ],
+    "additionalProperties": false
+}

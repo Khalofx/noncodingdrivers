@@ -1,0 +1,128 @@
+{
+    "assembly": "GRCh38",
+    "scope": "synthetic",
+    "datasheet_sha256": "c1bd775d9ad9d1c7f8871adbb56ab9d8a2316ca801f33ebda985af6e52104e00",
+    "lengths": {
+        "chr5": 80000
+    },
+    "assets": {
+        "cds.bed": {
+            "sha256": "e97cd2ba5a718daeac32df889bca35236f8554bb229f6d57487d1bfa06d84472",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "bed"
+        },
+        "classes.tsv": {
+            "sha256": "1e6ab444c2a0c28f8000e6fefc8038f5d0dbc0700de46440b9c21fa7b6eea505",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "tsv"
+        },
+        "d1.bed": {
+            "sha256": "2ad5b1f5da773f54b7321babab9da928b822751c4e995d07b79d6c0af0689ed7",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "bed"
+        },
+        "d2.bed": {
+            "sha256": "042b942a3afbad6140edb946fb5a6ab7c7c2d9d9af45a61042063697208617cf",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "bed"
+        },
+        "d3.bed": {
+            "sha256": "9f18bf1d666a8e7882a564c4cbd3bcc3dbbc36c6fb401a495ed09f0e029c4d13",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "bed"
+        },
+        "d4.bed": {
+            "sha256": "5a9a73527afcb8632e18144ebbb6c5b6dd1af6f962466304d6224079c85664ad",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "bed"
+        },
+        "d5.bed": {
+            "sha256": "c1fddaa54d9a8ec7d16fd3369fddcbafcbbfd839c52ea68c7b9354e13ba35d29",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "bed"
+        },
+        "d6.bed": {
+            "sha256": "5b587f5a201fd6ad616760b0d6f2004ac97207d34f670613a0495a8cad3dbf3c",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "bed"
+        },
+        "d7.bed": {
+            "sha256": "05d708f4d5025628d997db9dd5b8fab1c6173e298ac097840755dfc2e2dba1db",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "bed"
+        },
+        "d8.bed": {
+            "sha256": "15ca7db23f0e35ec31c2e4f6c3d5b94e7f0f950251656f1293b931a479ef4337",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "bed"
+        },
+        "elements.bed": {
+            "sha256": "fd4b0aa477cc75559888d7b71b47b71157050bb3467f3d0fbaf439d9659d5c05",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "bed"
+        },
+        "events.tsv": {
+            "sha256": "b9907ec70be04ca277424d1e1f197e3ce1463e71c7dc7de256aad424ee4f533c",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "tsv"
+        },
+        "genome.fa": {
+            "sha256": "2d7e2c91700afa91a2b7ce7f6b0893d664a95b889b8455d7b303df4cee391119",
+            "source": "NC_000005.10:1-80000 (GRCh38), uppercase, FASTA width 80",
+            "version": "NC_000005.10",
+            "license": "NCBI molecular data policy https://www.ncbi.nlm.nih.gov/home/about/policies/",
+            "format": "fa"
+        },
+        "genome.fa.fai": {
+            "sha256": "b64f0ab1d9a2d85346bcd05e92ee04825cac85ea0e30fe1bb1fb9a4ba0fe0dbb",
+            "source": "NC_000005.10:1-80000 (GRCh38), uppercase, FASTA width 80",
+            "version": "NC_000005.10",
+            "license": "NCBI molecular data policy https://www.ncbi.nlm.nih.gov/home/about/policies/",
+            "format": "fai"
+        },
+        "lowmap.bed": {
+            "sha256": "7feab4264b4d1230d4803513f778b26a6fe7561f901a1cdad50f1a479e0b9094",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "bed"
+        },
+        "manifest.tsv": {
+            "sha256": "1fc29ccdc685dd06ebbdb02b6b14c1289817f90048a8f28f40de2797f38686c7",
+            "source": "synthetic",
+            "version": "1",
+            "license": "MIT",
+            "format": "tsv"
+        }
+    },
+    "cds_policy": "synthetic_exclude",
+    "catalogue_sha256": "fd4b0aa477cc75559888d7b71b47b71157050bb3467f3d0fbaf439d9659d5c05",
+    "images": {
+        "utils": "sha256:9c8a5f128d8c64e581c977d58950ac700b6aabf9903e40af77e2e25db6599c6f",
+        "activedriverwgs": "sha256:56d69a0bb7489510a314fb812f0d5758926b637761cf7bf6708f8d7ebd82d5c7"
+    }
+}

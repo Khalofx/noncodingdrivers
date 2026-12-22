@@ -225,7 +225,8 @@ def read_regions(gtf, bed):
                 if len(f) > 4 and f[2] == "CDS":
                     raw.setdefault(f[0], []).append((int(f[3]) - 1, int(f[4])))
     if bed:
-        with open(bed) as fh:
+        opener = gzip.open if bed.endswith(".gz") else open
+        with opener(bed, "rt") as fh:
             for line in fh:
                 if not line.strip() or line.startswith(("#", "track", "browser")):
                     continue
@@ -261,6 +262,7 @@ def main():
     ap.add_argument("--fai", required=True)
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--window", type=int, default=50000)
+    ap.add_argument("--callable-bed", help="restrict SNV origins and destinations to a validated BED0 intersection")
     ap.add_argument("--indels", action="store_true", help="also move INS and DEL rows (PCAWG Broad design)")
     ap.add_argument("--indel-model", choices=["broad", "repeat"], default="broad",
                     help="repeat: Broad candidates restricted to the same repeat context (needs --indels)")
@@ -271,6 +273,16 @@ def main():
     ap.add_argument("--output", required=True)
     ap.add_argument("--summary", required=True)
     args = ap.parse_args()
+    territory = None
+    if args.callable_bed:
+        # Validate every raw interval before merging can hide errors, even on unused contigs.
+        from callable_regions import bed
+        from pathlib import Path
+        lengths = {c: range(n) for c, n, *_ in read_fai(args.fai)}
+        mask = bed(Path(args.callable_bed), lengths).get(".", {})
+        territory = {c: tuple(np.asarray(x, dtype=np.int64) for x in zip(*iv)) for c, iv in mask.items()}
+    if territory is not None and args.indels:
+        sys.exit("SIMULATENULL: --callable-bed only supports SNVs")
     if args.indel_model != "broad" and not args.indels:
         sys.exit("SIMULATENULL: --indel-model repeat needs --indels")
     if args.min_distance < 0:
@@ -304,6 +316,8 @@ def main():
     fai = read_fai(args.fai)
     known = {f[0] for f in fai}
     counts["contig_absent_dropped"] = int((~snv["chrom"].isin(known)).sum())
+    if territory is not None and counts["contig_absent_dropped"]:
+        sys.exit("SIMULATENULL: unknown callable SNV contig")
     if args.indels:
         icounts["indel_contig_absent_dropped"] = int((~indel["chrom"].isin(known)).sum())
         if args.indel_model == "repeat":
@@ -336,6 +350,15 @@ def main():
                 continue
             cls, fwd = context_classes(codes)
             pos0 = sub["pos0"].to_numpy()
+            if territory is not None:
+                if not inside_regions(name, pos0, territory).all():
+                    sys.exit("SIMULATENULL: SNV outside callable territory")
+                allowed = np.zeros(length, dtype=bool)
+                for start, end in zip(*territory[name]):
+                    if start < 0 or end > length or end <= start:
+                        sys.exit("SIMULATENULL: invalid callable interval")
+                    allowed[start:end] = True
+                cls[~allowed] = 255
             inside = (pos0 >= 0) & (pos0 < length)
             p = np.clip(pos0, 0, length - 1)
             ref_code = LUT[np.frombuffer("".join(sub["ref"]).encode(), dtype=np.uint8)]

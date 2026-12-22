@@ -908,3 +908,31 @@ We recommend adding the following line to your environment to limit this (typica
 ```bash
 NXF_OPTS='-Xms1g -Xmx4g'
 ```
+
+## Strict autosomal SNVs
+
+Run from the repository root with Nextflow and a container engine. The small public example uses only this checkout, the pinned utility image and the ActiveDriverWGS image. Once Nextflow, its plugins and the images are cached, set `NXF_OFFLINE=true` for offline execution.
+
+```bash
+nextflow run . -profile test_strict,singularity --outdir strict_demo
+```
+
+The example contains eight synthetic matched pairs, synthetic masks, overlapping elements and a GRCh38 chr5 prefix. Its native caller output is exploratory. The common mask restricts observations and tested fragments. ActiveDriverWGS still uses its own background model and sees only donors with events. No patient-specific callability or statistical qualification follows from the example.
+
+For an input audit, supply a normal samplesheet with one cohort and explicit GRCh38 assembly, one row per distinct input file. Use unique basenames. Leave the sheet donor field empty. Names in the separate manifest are authoritative. The strict path accepts pre-called, native GRCh38 matched WGS only. It fails closed on incompatible builds, including requests for liftOver. Use the established exploratory profiles for other analyses.
+
+```bash
+nextflow run . -profile singularity --input samples.csv --strict_bundle bundle \
+    --run_activedriverwgs false --run_driver_evidence false --run_variant_flags false --outdir audit
+```
+
+Use the files under `tests/data/strict` as the format example. The bundle is staged as a directory. Use local regular files or files mounted read-only in the container. Input variants can live outside it, with their SHA256 recorded under each samplesheet basename. Keep the lock under independent version control. It is a trust input, never auto-generated from the files being tested.
+
+- `manifest.tsv` contains every tumour and its matched normal, including samples with no events. Give the study and immutable donor IDs, unique tumour, normal, assay, assembly, caller and version, source certification, variant basename, mask basename, callability source, sequencing batch, purity or NA, selection and selection reason. Exactly one tumour per study and donor must have `selected=yes`. Document the prespecified timepoint or quality criterion. Other tumours stay in the audit only. IDs use letters, digits, dots, underscores and hyphens. Reserve double underscores for the caller ID separator. Avoid trailing underscores. Distinct studies may reuse local donor names. A repeated person across studies requires upstream linkage.
+- The source must document matched-normal somatic PASS selection. `matched_signed_PASS` records that attestation, with a required evidence identifier after the colon for input-only bundles. The submitter checks the source signature and identity outside the pipeline. The workflow checks the locked record and sample bindings. It cannot authenticate a laboratory or establish somatic origin from alleles alone.
+- Choose `paired_gt` for informative VCF or Sarek. Identify the Sarek tumour with `vcf_tumour_id`. A joint VCF may use manifest tumour names directly. Each PASS ALT requires a complete tumour genotype carrying its own index and a complete matched normal genotype lacking it. If present, the pipe-delimited AS_FilterStatus must include PASS for that allele. Missing calls, reference-only tumours, filtered alleles and symbolic records are recorded separately. Caller-specific noninformative GT conventions are unsupported. Use `certified_sites` only for one documented, biallelic, FORMAT-free PASS tumour VCF per file. Use `certified_table` for prefiltered MAFs with Tumor_Seq_Allele2 as ALT. Missing read fields remain unknown.
+- SNVs require exact chr1–chr22 names, one-based coordinates, matching uppercase FASTA REF and distinct A/C/G/T alleles. The audit retains unsupported rows including MNVs and indels. Deduplication uses study-qualified donor, chromosome, position, REF and ALT. Cohort filtering applies the existing rule to the selected donors' unique validated SNV burdens, including zero counts, before intersecting masks. Whole-genome coding passengers remain in the background.
+- `scope=input_only` requires the complete autosomal projection of the pinned FASTA, `callability_source=unknown_proxy`, mask name NA and the native caller off. It produces validated inputs only. Real cohort intersections require separate approval. `scope=synthetic` requires per-donor synthetic BED0 masks. Supply sorted, disjoint half-open intervals in plain text or gzip. All selected and retained donors, including zero-event donors, constrain the intersection. An empty mask leaves no testable bases. Static annotation tracks are proxies.
+- Extra analysis processes, pooling, indels, implicit reference overrides, null calibration and combination are unavailable on this bounded path. For a synthetic standalone relocation check, `bin/simulate_null.py --callable-bed cohort_territory.bed.gz` restricts both SNV origins and possible destinations. Supply the other simulator arguments as usual. This option provides no calibration guarantee.
+
+Strict input uses [the lock contract](../assets/schema_strict_lock.json) and the [reviewed derivative](references.md#strict-derivative-v1) for `input_only`. Give a verifiable external source identifier such as `matched_signed_PASS:receipt-001`. Attestation requires independent review. The public entry types are VCF, Sarek VCF and MAF. The internal table fixture is used only for software regression. Native strict execution is restricted to the locked demonstration assets, donor masks and canonical event digest. Use a fresh output directory for each distinct run. Never combine prior outputs with a different audit.

@@ -1,0 +1,55 @@
+nextflow_pipeline {
+    name "Strict single-cohort SNVs"
+    script "../main.nf"
+    tag "pipeline"
+    tag "strict_snvs"
+
+    test("Strict input, common territory and exploratory caller") {
+        when {
+            params {
+                def demo = "${projectDir}/tests/data/strict"
+                def sheet = new File("${outputDir}/input/demo.csv")
+                sheet.parentFile.mkdirs()
+                sheet.text = "sample,entry,cohort,assembly,mutations\ninput1,mutations,demo,GRCh38,${demo}/events.tsv\n"
+                outdir = "${outputDir}"
+                input = sheet.toString()
+                strict_bundle = demo
+                run_oncodrivefml = false
+                run_variant_flags = false
+                run_driver_evidence = false
+                run_regulatory_context = false
+                run_activedriverwgs = true
+                elements_bed = null
+                fasta = null
+                low_mappability_bed = null
+                blacklist_bed = null
+                segdup_bed = null
+                umap_bed = null
+            }
+        }
+
+        then {
+            assert workflow.success
+            def versions = path("${outputDir}/pipeline_info/strict_versions.yml")
+            assert versions.text.contains('activedriverwgs: 1.2.1')
+            assert versions.text.contains('bsgenome.hsapiens.ucsc.hg38: 1.4.5')
+            assert snapshot(versions).match()
+            def audit = "${outputDir}/strictinput/strict"
+            def lock = new groovy.json.JsonSlurper().parseText(path("${audit}/reference_lock.json").text)
+            assert lock.caller_sequence_verified
+            assert !lock.native_expectation_mask_aware
+            assert lock.common_bp == 58400
+            assert lock.eligible == 42
+            assert lock.excluded_by_mask == 7
+            assert path("${audit}/sample_mutation_qc.tsv").readLines().size() == 9
+            assert path("${audit}/tested.bed").readLines().size() == 3
+            def report = "${outputDir}/strictreport/exploratory"
+            assert !new File("${outputDir}/callers/activedriverwgs/demo.activedriverwgs.tsv").exists()
+            assert path("${report}/results.tsv").text.contains('exploratory_unqualified')
+            assert path("${outputDir}/pipeline_info/qualification.json").text.contains('"publication_qualified":false')
+            assert !new groovy.json.JsonSlurper().parseText(path("${report}/qualification.json").text).publication_qualified
+            def calls = path("${report}/native.tsv").readLines()
+            assert calls.drop(1).collect { it.split('\t')[0] }.sort() == ['A', 'B']
+        }
+    }
+}
