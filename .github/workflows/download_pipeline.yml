@@ -2,7 +2,7 @@ name: Test successful pipeline download with 'nf-core pipelines download'
 
 # Run the workflow when:
 #  - dispatched manually
-#  - when a PR targets dev/main/master (including new commits)
+#  - when a PR is opened or reopened to main/master, or its head branch is updated
 #  - the downloaded revision is the PR head, or the selected branch for a manual run.
 on:
   workflow_dispatch:
@@ -13,11 +13,14 @@ on:
         default: "dev"
   pull_request:
     branches:
-      - dev
       - main
       - master
 
-# No private packages or credentials are needed for the public synthetic smoke test.
+# Release-time check only. Do not add `dev` to the triggers above: `nf-core pipelines download`
+# enumerates every container declared in the config and pulls it, including the OncodriveFML
+# image, which is private by licence (D17). Without registry credentials that pull returns HTTP
+# 403 and this job fails on every run. Runtime flags such as --run_oncodrivefml false cannot
+# prevent it, because the download step precedes `nextflow run`.
 permissions:
   contents: read
 
