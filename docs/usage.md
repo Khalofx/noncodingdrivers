@@ -917,6 +917,8 @@ Run from the repository root with Nextflow and a container engine. The small pub
 nextflow run . -profile test_strict,singularity --outdir strict_demo
 ```
 
+The public pipeline-download CI uses this profile instead of `test`, which needs the restricted OncodriveFML image and score resources. The existing authorised caller tests are unchanged.
+
 The example contains eight synthetic matched pairs, synthetic masks, overlapping elements and a GRCh38 chr5 prefix. Its native caller output is exploratory. The common mask restricts observations and tested fragments. ActiveDriverWGS still uses its own background model and sees only donors with events. No patient-specific callability or statistical qualification follows from the example.
 
 For an input audit, supply a normal samplesheet with one cohort and explicit GRCh38 assembly, one row per distinct input file. Use unique basenames. Leave the sheet donor field empty. Names in the separate manifest are authoritative. The strict path accepts pre-called, native GRCh38 matched WGS only. It fails closed on incompatible builds, including requests for liftOver. Use the established exploratory profiles for other analyses.

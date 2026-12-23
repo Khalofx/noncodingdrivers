@@ -425,3 +425,20 @@ The [comprehensive GENCODE v50 annotation](https://www.gencodegenes.org/human/re
 The source gene, tRNA, precursor or regulatory feature determines locus membership before subtraction. Multi-locus IDs acquire an accession, original BED coordinates and strand suffix. Mature miRNAs require a containing precursor linked by Derives_from. Ambiguous source relationships are quarantined. Inspect every original fragment and residual in `crosswalk.tsv` and the input and output SHA256 values in `manifest.json`. A dot in the new-ID column records no surviving fragment. Physical union counts distinct bases. Class totals sum element coverage and can overlap.
 
 Use policy `strict-grch38-v1` only with the reviewed elements and classes and with `coding.bed` staged as `cds.bed`. These three content hashes are independently pinned in the validator. The policy grants no real-callability or caller qualification. An exact sequence match remains mandatory. UCSC p14 two-bit is a candidate only. No ambiguity substitution is supported. A separate approval is required to adopt a new reference.
+
+## Offline evaluation of GRCh38.p14 autosomes
+
+The optional [recipe](../assets/recipes/build_p14_autosomes.py) takes an existing
+[UCSC p14 hg38.p14.2bit](https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/p14/) and a new
+directory. Check the source terms before use. The recipe requires Python 3.11, py2bit and pysam.
+
+```bash
+python3 assets/recipes/build_p14_autosomes.py hg38.p14.2bit p14-evaluation
+```
+
+The recipe checks both source digests and writes an uppercase chr1–22 FASTA with index,
+sequence dictionary, an inactive evaluation descriptor and a checksum lock. Use one-based
+SNV positions and zero-based half-open BED intervals. This projection omits sex chromosomes,
+mitochondria, decoys and alternate sequences. It is unsuitable for read alignment.
+Keep the directory separate from workflow inputs. The descriptor is outside the reference
+datasheet schema. Exact nucleotide identity remains mandatory, including ambiguous bases.

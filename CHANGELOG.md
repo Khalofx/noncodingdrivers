@@ -5,6 +5,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## v1.0.0 - [unreleased]
 
+- Run the public pipeline-download smoke test on the actual PR head commit using the locked `test_strict` synthetic fixture, without the restricted OncodriveFML caller. Keep the container cache comparison and the existing authorised caller tests. Preserve the release branch guard while comparing GitHub repository names case-insensitively.
+
+- Added an offline recipe for evaluating an isolated GRCh38.p14 autosomal reference. The workflow does not load this candidate.
+
 - Added a separate strict catalogue recipe, fragment-based reviewed-region concordance, source checks and explicitly unqualified strict reports. Historical references and the default catalogue are unchanged.
 
 Initial release of khalofx/noncodingdrivers, created with the [nf-core](https://nf-co.re/) template (nf-core/tools 4.2.2).
