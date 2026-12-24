@@ -442,3 +442,7 @@ SNV positions and zero-based half-open BED intervals. This projection omits sex 
 mitochondria, decoys and alternate sequences. It is unsuitable for read alignment.
 Keep the directory separate from workflow inputs. The descriptor is outside the reference
 datasheet schema. Exact nucleotide identity remains mandatory, including ambiguous bases.
+
+## Synthetic review probe
+
+The [synthetic caller diagnostics](caller_audit.md) require their own sequence and fixture locks. They do not change the reference datasheet or convey redistribution rights.

@@ -1,0 +1,26 @@
+{
+    "plan_sha256": "232609dac5c878b3eb14776b17e275eb29ceb2bf6343465f6f2830285a4fd034",
+    "exit": 0,
+    "records": [
+        {
+            "id": "X",
+            "attempt": "example",
+            "returned": true,
+            "raw_p": 1,
+            "native_p": 1,
+            "native_q": 1,
+            "wrapper_p": 1,
+            "wrapper_q": 1
+        },
+        {
+            "id": "Y",
+            "attempt": "example",
+            "skip": "NO_TARGET",
+            "raw_p": null,
+            "native_p": 1,
+            "native_q": 1,
+            "wrapper_p": 1,
+            "wrapper_q": 1
+        }
+    ]
+}

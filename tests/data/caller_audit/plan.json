@@ -1,0 +1,35 @@
+{
+    "schema": "caller-audit-v1",
+    "scope": "synthetic",
+    "publication_qualified": false,
+    "cohort": "demo",
+    "arm": "control",
+    "caller": "AD",
+    "donors": [
+        "D",
+        "EMPTY"
+    ],
+    "fragments": [
+        [
+            "X",
+            "chr1",
+            10,
+            12
+        ],
+        [
+            "Y",
+            "chr1",
+            11,
+            14
+        ],
+        [
+            "X",
+            "chr1",
+            14,
+            15
+        ]
+    ],
+    "parents": {
+        "mock": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+}

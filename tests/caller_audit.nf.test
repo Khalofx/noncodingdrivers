@@ -1,0 +1,36 @@
+nextflow_workflow {
+    name "Synthetic caller availability ledger"
+    script "./probes/caller_audit.nf"
+    workflow "CALLER_AUDIT"
+    config "./probes/caller_audit.config"
+    tag "caller_audit"
+
+    test("A valid one remains distinct from a formatted one") {
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+            workflow {
+                """
+                input[0] = channel.of(['232609dac5c878b3eb14776b17e275eb29ceb2bf6343465f6f2830285a4fd034', file("${projectDir}/tests/data/caller_audit", checkIfExists: true)])
+                input[1] = channel.value(file("${projectDir}/bin/caller_audit.py", checkIfExists: true))
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def versions = path("${outputDir}/review-probe/versions.yml").readLines()
+            assert versions[0] == 'FINALIZE_AUDIT:'
+            assert versions[1] ==~ /  python: 3\.[0-9]+\.[0-9]+/
+            assert versions[2] == '  schema: caller-audit-v1'
+            def folder = workflow.out.ledger[0]
+            def rows = path("${folder}/hypotheses.tsv").readLines()
+            def receipt = new groovy.json.JsonSlurper().parseText(path("${folder}/run.json").text)
+            assert rows.size() == 3
+            assert rows[1].contains('NONSIGNIFICANT')
+            assert rows[2].contains('NO_VALID_TEST')
+            assert path("${folder}/families.tsv").readLines().size() == 5
+            assert receipt.complete && !receipt.publication_qualified
+        }
+    }
+}
