@@ -1,0 +1,82 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Synthetic caller audit plan, version 1",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schema",
+        "scope",
+        "publication_qualified",
+        "cohort",
+        "arm",
+        "caller",
+        "donors",
+        "fragments",
+        "parents"
+    ],
+    "properties": {
+        "schema": {
+            "const": "caller-audit-v1"
+        },
+        "scope": {
+            "const": "synthetic"
+        },
+        "publication_qualified": {
+            "const": false
+        },
+        "cohort": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:+-]+$"
+        },
+        "arm": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:+-]+$"
+        },
+        "caller": {
+            "enum": ["AD", "FML"]
+        },
+        "donors": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+                "type": "string",
+                "minLength": 1
+            }
+        },
+        "parents": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+            }
+        },
+        "fragments": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "prefixItems": [
+                    {
+                        "type": "string"
+                    },
+                    {
+                        "type": "string"
+                    },
+                    {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                ]
+            }
+        }
+    }
+}

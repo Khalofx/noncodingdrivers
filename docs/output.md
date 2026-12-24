@@ -309,3 +309,7 @@ Every analysis writes a negative qualification declaration under `pipeline_info/
 Strict runs also produce `strictreport/exploratory/qualification.json` according to the [report schema](../assets/schema_qualification.json). The optional native file is preserved unchanged. The corresponding `results.tsv` carries explicit qualification fields and the SHA256 of the audit lock on each row. Input-only runs have no result rows. Missing allele filter evidence is NA. The lock records undefined SBS context bases and events separately from eligible SNV centres. No caller-specific expectation is qualified.
 
 Validate a report against the audit lock digest recorded independently for the intended run with `python3 bin/validate_qualification.py strictinput/strict strictreport/exploratory --verify-run EXPECTED_SHA256` using the script from this checkout. The verifier rejects stale or missing artifacts. Publication export is disabled even with a valid audit. Preserve the whole output and execution manifest. Hashes alone cannot authenticate a submitter or protect a manually detached table.
+
+## Synthetic review probe
+
+The [review-only caller ledger](caller_audit.md) distinguishes raw availability, native adjustment and existing wrapper adjustment. It is generated separately from these pipeline outputs.

@@ -1061,3 +1061,11 @@ The `download_pipeline.yml` workflow downloads the immutable PR head commit (or 
 ### Closeout safeguards
 
 Review the [benchmark protocol](../benchmarks/README.md#reviewed-region-concordance) before interpreting historical comparisons. Unit tests cover negative qualification, masks, allele evidence, fragment boundaries and coding subtraction. Independent verification uses [BEDTools subtraction](https://bedtools.readthedocs.io/en/latest/content/tools/subtract.html) and intersections. A fixture, a historical match or a nominal q-value cannot establish clinical or statistical validity. Real patient callability and caller calibration are separate research milestones.
+
+## Synthetic review probe
+
+The separate [caller diagnostics](caller_audit.md) include fabricated status records and private synthetic controls. The order and boundary counterexamples remain unresolved. These checks do not qualify the exploratory pipeline for driver discovery.
+
+In a pinned synthetic regression, all 14 ActiveDriverWGS configurations gave byte-identical result and untested-ID files across the original runner and both audit settings within each configuration. In one configuration a singleton shard failed, changing the available adjustment family relative to the joint run. The audit retains this failure. Three independent preloaded starts were clean. The cause of two stack warnings during cold lookup remains unresolved.
+
+For the seven-ID OncodriveFML fixture, a boundary-only candidate changed the allocation of random seeds. With fixed external weights, four of five reported p-values and three of four adjusted values differed between the matched presentations. These are reproducibility checks on synthetic examples. Neither the magnitude of population bias nor the behaviour of other versions follows from them.

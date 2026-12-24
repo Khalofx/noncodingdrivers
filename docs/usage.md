@@ -938,3 +938,7 @@ Use the files under `tests/data/strict` as the format example. The bundle is sta
 - Extra analysis processes, pooling, indels, implicit reference overrides, null calibration and combination are unavailable on this bounded path. For a synthetic standalone relocation check, `bin/simulate_null.py --callable-bed cohort_territory.bed.gz` restricts both SNV origins and possible destinations. Supply the other simulator arguments as usual. This option provides no calibration guarantee.
 
 Strict input uses [the lock contract](../assets/schema_strict_lock.json) and the [reviewed derivative](references.md#strict-derivative-v1) for `input_only`. Give a verifiable external source identifier such as `matched_signed_PASS:receipt-001`. Attestation requires independent review. The public entry types are VCF, Sarek VCF and MAF. The internal table fixture is used only for software regression. Native strict execution is restricted to the locked demonstration assets, donor masks and canonical event digest. Use a fresh output directory for each distinct run. Never combine prior outputs with a different audit.
+
+## Synthetic review probe
+
+The [caller audit](caller_audit.md) is a separate synthetic test harness. The pipeline exposes no audit or external-signature parameter.

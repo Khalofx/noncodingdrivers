@@ -26,7 +26,7 @@ usage <- paste("usage: run_activedriverwgs.R --mutations F --elements F --out F"
                "[--ref-genome hg38] [--cores N] [--shard-size N] [--rlib DIR] [--filter-hyper-mb X]")
 if (length(args) == 0L || length(args) %% 2L != 0L || !all(startsWith(args[c(TRUE, FALSE)], "--"))) stop(usage)
 opt <- setNames(as.list(args[c(FALSE, TRUE)]), sub("^--", "", args[c(TRUE, FALSE)]))
-known <- c("mutations", "elements", "out", "ref-genome", "cores", "shard-size", "rlib", "filter-hyper-mb")
+known <- c("mutations", "elements", "out", "ref-genome", "cores", "shard-size", "rlib", "filter-hyper-mb", "audit-dir")
 if (length(setdiff(names(opt), known))) stop("unknown option(s): ", paste(setdiff(names(opt), known), collapse = ", "), "\n", usage)
 if (is.null(opt$mutations) || is.null(opt$elements) || is.null(opt$out)) stop(usage)
 mut_path  <- opt$mutations
@@ -42,13 +42,30 @@ hyper_mb  <- if (is.null(opt[["filter-hyper-mb"]])) 30 else suppressWarnings(as.
 if (is.na(hyper_mb) || hyper_mb <= 0) stop("--filter-hyper-mb must be a positive number or Inf")
 
 if (nzchar(rlib)) .libPaths(c(rlib, .libPaths()))
-suppressMessages(library(ActiveDriverWGS))
+# Only the explicit synthetic probe may load audit helpers or preload hg38.
+audit_dir <- opt[["audit-dir"]]
+audit <- !is.null(audit_dir)
+if (audit) {
+  if (anyDuplicated(names(opt)) || !identical(Sys.getenv("D82_AUDIT"), "synthetic") ||
+      !identical(ref_gen, "hg38") || mc_cores != 1L || !hyper_mb %in% c(30, Inf) ||
+      !endsWith(out_path, ".tsv") || file.exists(out_path) ||
+      file.exists(sub("[.]tsv$", ".untested.txt", out_path))) stop("Invalid synthetic audit request")
+  script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  stopifnot(length(script) == 1L)
+  helper <- file.path(dirname(normalizePath(script, mustWork = TRUE)), "adwgs_audit.R")
+  stopifnot(file.exists(helper), !nzchar(Sys.readlink(helper)))
+  source(helper)
+  ad_log <- ad_audit_start(audit_dir)
+} else {
+  suppressMessages(library(ActiveDriverWGS))
+}
 message(sprintf("ADWGS: filter_hyper_MB = %s (the package removes samples with more than %s mutations)", format(hyper_mb), format(3000 * hyper_mb)))
 
 muts <- read.delim(mut_path, stringsAsFactors = FALSE)
 # ActiveDriverWGS rejects exact-duplicate (chr,pos1,pos2,ref,alt,patient) rows;
 # cohort MAFs contain a few (adjacent indel representations collapsing to one
 # coordinate for the same donor). Cross-donor recurrence is preserved.
+if (audit) ad_audit_input(ad_log, muts, elements_file = el_path)
 n0 <- nrow(muts); muts <- muts[!duplicated(muts), ]
 message(sprintf("ADWGS: dropped %d exact-duplicate mutation rows (%d -> %d)", n0 - nrow(muts), n0, nrow(muts)))
 
@@ -128,6 +145,7 @@ if (nrow(muts) > 0L) {
   }
 }
 
+if (audit) ad_audit_prepare(ad_log, elements, failed_elem_ids, muts, hyper_mb)
 n_el   <- nrow(elements)
 # Shard by element ID, never by row. A fragmented element (post-CDS-subtraction)
 # spans several rows sharing an id; splitting on row index would put its
@@ -198,11 +216,13 @@ results <- list()
 # fault), so recovery logic remains necessary -- just cheap now.
 MIN_BATCH <- 32L
 
-run_set <- function(el_sub, depth = 0L) {
+run_set <- function(el_sub, depth = 0L, parent = NA_integer_) {
+  attempt <- if (audit) ad_begin(ad_log, unique(el_sub$id), "TOP", si, parent)
   r <- tryCatch(
     ActiveDriverWGS(mutations = muts, elements = el_sub, filter_hyper_MB = hyper_mb,
                     ref_genome = ref_gen, mc.cores = mc_cores),
     error = function(e) structure(list(msg = conditionMessage(e)), class = "adwgs_err"))
+  if (audit) ad_end(ad_log, attempt, r)
   if (!inherits(r, "adwgs_err")) return(list(r))
 
   ids <- unique(el_sub$id)
@@ -213,10 +233,12 @@ run_set <- function(el_sub, depth = 0L) {
     out <- list()
     for (this_id in ids) {
       one <- el_sub[el_sub$id == this_id, , drop = FALSE]
+      child <- if (audit) ad_begin(ad_log, this_id, "TOP", si, attempt$number)
       r1 <- tryCatch(
         ActiveDriverWGS(mutations = muts, elements = one, filter_hyper_MB = hyper_mb,
                         ref_genome = ref_gen, mc.cores = mc_cores),
         error = function(e) structure(list(msg = conditionMessage(e)), class = "adwgs_err"))
+      if (audit) ad_end(ad_log, child, r1)
       if (inherits(r1, "adwgs_err")) {
         failed_elem_ids <<- c(failed_elem_ids, this_id)
         message(sprintf("ADWGS: element %s UNTESTABLE: %s", this_id, r1$msg))
@@ -230,13 +252,14 @@ run_set <- function(el_sub, depth = 0L) {
   # Large failing batch: split by ID (never mid-element) and recurse.
   mid_id  <- ids[seq_len(n_id %/% 2L)]
   message(sprintf("ADWGS: bisecting %d element ids at depth %d (%s)", n_id, depth, r$msg))
-  c(run_set(el_sub[el_sub$id %in% mid_id, , drop = FALSE], depth + 1L),
-    run_set(el_sub[!el_sub$id %in% mid_id, , drop = FALSE], depth + 1L))
+  c(run_set(el_sub[el_sub$id %in% mid_id, , drop = FALSE], depth + 1L, if (audit) attempt$number),
+    run_set(el_sub[!el_sub$id %in% mid_id, , drop = FALSE], depth + 1L, if (audit) attempt$number))
 }
 
 for (si in seq_along(shards)) {
   el_sub <- elements[shards[[si]], , drop = FALSE]
   got <- run_set(el_sub)
+  if (audit) ad_direct(ad_log, el_sub, si, ADWGS_WINDOW)
   if (length(got)) results <- c(results, got)
   if (si %% 20 == 0) message(sprintf("ADWGS: completed shard %d/%d", si, length(shards)))
 }
