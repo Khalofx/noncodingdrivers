@@ -69,10 +69,10 @@ catalogue) and the gene TSS BED for the nearest-gene table (`GENE_TSS`, from the
 ## Asset recipes
 
 Each asset is built once with packaged tools and pinned by checksum in the datasheet. Never edit
-a reference in place: a changed file changes every downstream task hash. The commands are the ones
-run on Karakoram (`reference_base` = `/storage/projects/khalifa.juma/noncodingdrivers/data/refs`);
-the bedtools commands ran in the image of the nf-core `bedtools` modules (bedtools 2.31.1), the
-samtools commands with samtools 1.23.1.
+a reference in place. A changed file changes every downstream task hash. Set
+`NONCODINGDRIVERS_REFERENCE_BASE` to a fresh, writable, absolute reference directory
+without spaces before following these recipes. The recorded builds used bedtools 2.31.1
+from the nf-core `bedtools` modules and samtools 1.23.1.
 
 ### Element catalogue
 
@@ -118,7 +118,7 @@ Built on Karakoram with Python 3.11, pandas 3.0.6 and bedtools 2.31.1 on 23 Nove
 build from the repository copy of the script gave the same MD5.
 
 ```bash
-REF=/storage/projects/khalifa.juma/noncodingdrivers/data/refs
+REF="${NONCODINGDRIVERS_REFERENCE_BASE:?Set a new reference directory first}"
 G=https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_50
 mkdir -p $REF/gencode_v50 $REF/mirbase $REF/ucsc_hg38
 curl -fL -o $REF/gencode_v50/gencode.v50.annotation.gtf.gz $G/gencode.v50.annotation.gtf.gz   # MD5 2d273848c6068682fabea72fae4896a9
@@ -164,7 +164,7 @@ features, merged) is subtracted and remnants shorter than 50 bp are dropped. Reb
 pinned catalogue (MD5 `39f838e6c81fdb0b152504f2d51939b5`) under both `LC_ALL=C` and `en_US.UTF-8`.
 
 ```bash
-REF=/storage/projects/khalifa.juma/noncodingdrivers/data/refs
+REF="${NONCODINGDRIVERS_REFERENCE_BASE:?Set a new reference directory first}"
 GFF=homo_sapiens.GRCh38.Regulatory_Build.regulatory_features.20221007.gff.gz   # MD5 ee3b05c9020f7da4244d563995a579bb
 # ftp.ensembl.org over HTTPS was reset from Karakoram; the EBI copy is the same file
 curl -L -o $GFF https://ftp.ebi.ac.uk/ensemblorg/pub/release-110/regulation/homo_sapiens/$GFF
@@ -343,7 +343,7 @@ CellType` and a last column `Score`) and writes a `PROVENANCE.tsv` per folder wi
 2026: 407 rE2G files (1.41 GB) and 3 V4 files, every MD5 matching.
 
 ```bash
-REF=/storage/projects/khalifa.juma/noncodingdrivers/data/refs
+REF="${NONCODINGDRIVERS_REFERENCE_BASE:?Set a new reference directory first}"
 PIPE=<checkout of this repository>
 E=https://www.encodeproject.org/files
 HEADER='tissue\tlayer\taccession\toutput_type\turl\tbytes\tmd5\tn_peaks\tformat_cols\tnon_chr_rows\n'

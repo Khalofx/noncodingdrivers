@@ -47,6 +47,9 @@ audit_dir <- opt[["audit-dir"]]
 audit <- !is.null(audit_dir)
 if (audit) {
   if (anyDuplicated(names(opt)) || !identical(Sys.getenv("D82_AUDIT"), "synthetic") ||
+      (!is.null(opt$cores) && opt$cores != "1") ||
+      (!is.null(opt[["shard-size"]]) && !opt[["shard-size"]] %in% c("1", "5000")) ||
+      (!is.null(opt[["filter-hyper-mb"]]) && !opt[["filter-hyper-mb"]] %in% c("30", "Inf")) ||
       !identical(ref_gen, "hg38") || mc_cores != 1L || !hyper_mb %in% c(30, Inf) ||
       !endsWith(out_path, ".tsv") || file.exists(out_path) ||
       file.exists(sub("[.]tsv$", ".untested.txt", out_path))) stop("Invalid synthetic audit request")
@@ -55,17 +58,18 @@ if (audit) {
   helper <- file.path(dirname(normalizePath(script, mustWork = TRUE)), "adwgs_audit.R")
   stopifnot(file.exists(helper), !nzchar(Sys.readlink(helper)))
   source(helper)
+  frozen <- ad_frozen_inputs(mut_path, el_path, hyper_mb, shard_sz)
   ad_log <- ad_audit_start(audit_dir)
 } else {
   suppressMessages(library(ActiveDriverWGS))
 }
 message(sprintf("ADWGS: filter_hyper_MB = %s (the package removes samples with more than %s mutations)", format(hyper_mb), format(3000 * hyper_mb)))
 
-muts <- read.delim(mut_path, stringsAsFactors = FALSE)
+muts <- if (audit) frozen$mutations else read.delim(mut_path, stringsAsFactors = FALSE)
 # ActiveDriverWGS rejects exact-duplicate (chr,pos1,pos2,ref,alt,patient) rows;
 # cohort MAFs contain a few (adjacent indel representations collapsing to one
 # coordinate for the same donor). Cross-donor recurrence is preserved.
-if (audit) ad_audit_input(ad_log, muts, elements_file = el_path)
+if (audit) ad_audit_input(ad_log, muts, frozen$elements)
 n0 <- nrow(muts); muts <- muts[!duplicated(muts), ]
 message(sprintf("ADWGS: dropped %d exact-duplicate mutation rows (%d -> %d)", n0 - nrow(muts), n0, nrow(muts)))
 
@@ -99,7 +103,7 @@ if (any(off)) {
 }
 if (nrow(muts) == 0L) stop("ADWGS: no mutations remain on primary contigs")
 
-elements <- read.delim(el_path, stringsAsFactors = FALSE, header = FALSE)[, 1:4]
+elements <- if (audit) frozen$elements else read.delim(el_path, stringsAsFactors = FALSE, header = FALSE)[, 1:4]
 colnames(elements) <- c("chr", "start", "end", "id")
 # drop degenerate elements (negative width, NA coords); ranges are closed, so start == end is one base
 keep <- with(elements, !is.na(start) & !is.na(end) & end >= start)

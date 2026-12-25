@@ -28,6 +28,44 @@ ad_contig <- function(genome, chrom, n) {
   ad_hash(tmp)
 }
 
+# Read each local input once. Hash the exact bytes to be parsed, before creating
+# audit outputs or attaching any caller package. Both inputs are tiny text files.
+ad_snapshot <- function(path) {
+  if (!file_test("-f", path) || file.size(path) > 4096L) stop("Invalid audit fixture file")
+  con <- file(path, open = "rb", raw = TRUE)
+  on.exit(close(con))
+  bytes <- readBin(con, "raw", n = 4097L)
+  if (!length(bytes) || length(bytes) > 4096L) stop("Invalid audit fixture size")
+  tmp <- tempfile()
+  on.exit(unlink(tmp), add = TRUE)
+  writeBin(bytes, tmp)
+  list(bytes = bytes, sha = ad_hash(tmp))
+}
+
+ad_frozen_inputs <- function(mut_path, el_path, hyper, shard) {
+  # Independently pinned ordered synthetic inputs. No user-provided digest
+  # or environment setting can add another fixture or configuration.
+  ordered <- c(
+    "13033702214705f29632bb48d230f526da24073ba2974878b24cd8788d892403",
+    "b19dfd9669bcaf7260e98d24ab8d3f51464c2e22df0027da11d5ae35106f7a19",
+    "cb070bed4c12d74b0434ebcd7b44322d7350bf4626dd004ef6227ea2163027a1",
+    "c935ec21499399fec1cb854a967fdadef7cf5db5c986da366e707fe984a64eb6",
+    "4c4b81a5980d8d6dd9ef6f5503a3119cce13fd7a3ef30248a8ce3664415234ed",
+    "34cef2797af2dcc842393c556c1a95c6ef0c846dc562aae4259cc627a0bfe9cd"
+  )
+  panel <- "251c94e5af54919b768887edb3eec5b670be6b6439571aa84f06b89d70f508ee"
+  empty <- "82f6fd3ddf97efa260ab247750414b53bc2c04e7f85c9a37627b7041a47ae50c"
+  m <- ad_snapshot(mut_path)
+  e <- ad_snapshot(el_path)
+  standard <- m$sha %in% ordered && e$sha == panel && hyper %in% c(30, Inf) && shard == 5000L
+  control <- m$sha == ordered[1] && hyper == 30 &&
+    ((e$sha == panel && shard == 1L) || (e$sha == empty && shard == 5000L))
+  if (!standard && !control) stop("Unrecognized frozen audit configuration")
+
+  list(mutations = read.delim(text = rawToChar(m$bytes), stringsAsFactors = FALSE),
+       elements = read.delim(text = rawToChar(e$bytes), stringsAsFactors = FALSE, header = FALSE))
+}
+
 ad_audit_start <- function(dir) {
   if (!nzchar(dir) || file.exists(dir) || !dir.create(dir, mode = "0700"))
     stop("Require a new audit directory")
@@ -91,8 +129,7 @@ ad_audit_start <- function(dir) {
   log
 }
 
-ad_audit_input <- function(log, m, elements_file) {
-  e <- read.delim(elements_file, header = FALSE, stringsAsFactors = FALSE)
+ad_audit_input <- function(log, m, e) {
   # This diagnostic has no production profile. Reject inputs outside the
   # locked SNV fixture, including unsupported duplicate or malformed rows.
   stopifnot(nrow(m) == 42L, !anyNA(m), !anyDuplicated(m), all(m$chr == "chr10"),
